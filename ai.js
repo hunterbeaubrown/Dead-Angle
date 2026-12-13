@@ -469,7 +469,7 @@ class Soldier {
     const breathe = sin(Game.time * 1.7 + this.id * 2) * .006, lean = .06 + .30 * a * (1 - this.gun * .5) + .24 * c + (vl ? .55 : 0) + this.flinch[1] * .6 + (this.pushT ? .5 * sin(PI * clamp(this.pushT)) : 0) + (this.meleeT ? .3 * sin(PI * this.meleeT) : 0), roll = this.flinch[0] * .4 + sin(this.ph) * .04 * a;
     const ne = at(pe, sin(lean) * .5, sin(roll) * .5, cos(lean) * .5 + breathe); J.ne = ne;
     const aim = dirOf(this.aimYaw, this.pitch), tw = clamp(angDiff(this.aimYaw, this.yaw), -.7, .7) * .7 - .28 * this.gun, sr = [cos(this.yaw + tw), 0, -sin(this.yaw + tw)];
-    J.he = V.add(at(ne, .05 + lean * .1, 0, .19), aim, .03); J.sL = V.add(ne, sr, -.2); J.sR = V.add(ne, sr, .2); J.sL[1] -= .06; J.sR[1] -= .06; J.iL = V.add(pe, r, -.1); J.iR = V.add(pe, r, .1);
+    J.he = V.add(at(ne, .012 + lean * .12, 0, .180), aim, .022); J.sL = V.add(ne, sr, -.2); J.sR = V.add(ne, sr, .2); J.sL[1] -= .06; J.sR[1] -= .06; J.iL = V.add(pe, r, -.1); J.iR = V.add(pe, r, .1);
     for (const [L, s, o] of [['L', -1, 0], ['R', 1, PI]]) {
       const k = this.ph + o, fw = sin(k) * stride, lift = max(0, cos(k)) * .24 * a + .02; let foot;
       if (vl) foot = at([pe[0], pe[1] - .38, pe[2]], s > 0 ? .28 : -.25, s * .16, 0); else { const idle = 1 - clamp(this.speed * 2); foot = V.add(at(this.p, idle * (s < 0 ? .16 + .12 * c : -.12 - .24 * c), s * (.12 + .05 * idle), .09 + lift), md, fw); }
@@ -479,31 +479,18 @@ class Soldier {
     const low = V.norm(V.add(V.add(V.mul(f, .55), r, -.75), up, -.45)), g = smooth(this.gun), gd = V.norm(V.mix(low, aim, g)); let gp = V.add(V.add(V.mix(at(ne, .22, .12, -.30), V.add(at(ne, 0, .13, -.07), aim, .30), g), up, 0), gd, -this.kick * .035);
     if (this.blind > .02) gp = V.mix(gp, V.add(V.add(ne, up, .42), aim, .28), this.blind);
     if (this.blockT > 0) { gp = at(ne, .42, -.12, .02); gd[0] = r[0] * .95; gd[1] = .3; gd[2] = r[2] * .95; } if (this.meleeT) { const k = sin(PI * clamp(this.meleeT * 1.3)); gp = V.add(gp, f, .35 * k); gp[1] += .12 * k; }
-    this.gunP = gp; this.gunD = this.meleeT ? V.norm(V.add(gd, r, -1.5 * sin(PI * this.meleeT))) : gd; let hR = V.add(gp, up, -.05), hL = V.add(V.add(gp, this.gunD, .30), up, -.03);
-    if (this.reloadT) { const k = this.reloadT, w = k < .35 ? k / .35 : k < .65 ? 1 : (1 - k) / .35; hL = V.mix(V.add(gp, this.gunD, .12), at(pe, .12, -.2, .05), smooth(w)); hL[1] -= .06; }
-    if (this.throwT) { const k = this.throwT; hR = k < .5 ? at(ne, lerp(.1, -.35, k * 2), .28, lerp(-.1, .32, k * 2)) : at(ne, lerp(-.35, .5, smooth((k - .5) * 4)), .2, lerp(.32, .1, (k - .5) * 2)); this.gunP = at(ne, .18, -.12, -.3); this.gunD = low; hL = V.add(this.gunP, up, -.04); }
-    if (this.pushT || (this.act && this.act.name === 'flipTable' && this.s.at)) { const k = this.pushT ? sin(PI * clamp(this.pushT)) : sin(PI * clamp(this.s.t * 1.7)), h = this.pushT ? -.05 : lerp(-.45, .05, clamp(this.s.t * 3)); hL = at(ne, .25 + .32 * k, -.2, h); hR = at(ne, .25 + .32 * k, .2, h); this.gunP = at(ne, -.14, .05, -.3); this.gunD = V.norm(V.add(V.mul(r, -.6), up, -.8)); }
-    if (vl) hL = at([this.p[0], vl.h + .05, this.p[2]], .25, -.28, 0);
+    this.gunP = gp; this.gunD = this.meleeT ? V.norm(V.add(gd, r, -1.5 * sin(PI * this.meleeT))) : gd; const GM = xfLook(gp, this.gunD), HO = People.HOLD, ha = HO.at[this.gunK] || HO.at.rifle, HRm = xfMul(GM, HO.r), HLm = xfMul(GM, HO.l(...ha)); this.hand = [HLm, HRm]; let hR = HRm.slice(9), hL = HLm.slice(9); if (this.noGun) this.hand = [null, HRm];
+    if (this.reloadT) { const k = this.reloadT, w = k < .35 ? k / .35 : k < .65 ? 1 : (1 - k) / .35; hL = V.mix(V.add(gp, this.gunD, .12), at(pe, .12, -.2, .05), smooth(w)); hL[1] -= .06; this.hand[0] = null; }
+    if (this.throwT) { const k = this.throwT; hR = k < .5 ? at(ne, lerp(.1, -.35, k * 2), .28, lerp(-.1, .32, k * 2)) : at(ne, lerp(-.35, .5, smooth((k - .5) * 4)), .2, lerp(.32, .1, (k - .5) * 2)); this.gunP = at(ne, .18, -.12, -.3); this.gunD = low; hL = V.add(this.gunP, up, -.04); this.hand = [null, null]; }
+    if (this.pushT || (this.act && this.act.name === 'flipTable' && this.s.at)) { const k = this.pushT ? sin(PI * clamp(this.pushT)) : sin(PI * clamp(this.s.t * 1.7)), h = this.pushT ? -.05 : lerp(-.45, .05, clamp(this.s.t * 3)); hL = at(ne, .25 + .32 * k, -.2, h); hR = at(ne, .25 + .32 * k, .2, h); this.gunP = at(ne, -.14, .05, -.3); this.gunD = V.norm(V.add(V.mul(r, -.6), up, -.8)); this.hand = [null, null]; }
+    if (vl) this.hand[0] = null; if (vl) hL = at([this.p[0], vl.h + .05, this.p[2]], .25, -.28, 0);
     [J.eL, J.hL] = ik(J.sL, hL, .28, .27, V.add(V.mul(up, -1), r, -.55)); [J.eR, J.hR] = ik(J.sR, hR, .28, .27, V.add(V.mul(up, -1), r, .75));
-    if (this.S.contact && !Player.dead) J.he[1] += .0;
   }
+  // the facts the sculpted body needs: how the head is turned, which way the hips face, where the hands are locked
   draw() {
-    const J = this.J, C = this.col, dk = V.mul(C, .55), cl = { m: MAT.CLOTH }, G = (m, M, s, c, o) => GFX.put(SOLID, m, M, s, c, o);
-    const upv = V.norm(V.sub(J.ne, J.pe)), rt = V.norm(V.sub(J.sR, J.sL)), bk = V.norm(V.cross(rt, upv)), r2 = V.cross(upv, bk), T = [...r2, ...upv, ...bk, ...J.pe], b = (m, x, y, z, sx, sy, sz, c, o) => G(m, xfMul(T, [1, 0, 0, 0, 1, 0, 0, 0, 1, x, y, z]), [sx, sy, sz], c, o);
-    const ball = (p, r, c, o = cl) => G(BALL, [1, 0, 0, 0, 1, 0, 0, 0, 1, ...p], [r * 2, r * 2, r * 2], c, o), L = (a, q, r1, r2, c, o = cl) => GFX.limb(SOLID, a, q, r1, r2, c, o);
-    b(RBOX, 0, .0, 0, .36, .24, .24, C, cl); b(RBOX, 0, .2, 0, .34, .3, .23, C, cl); b(RBOX, 0, .33, -.01, .44, .42, .30, dk, { m: MAT.PAINT }); b(RBOX, 0, .07, 0, .39, .07, .27, [.05, .05, .05]);
-    for (const x of [-.12, 0, .12]) b(BOX, x, .24, -.165, .095, .15, .06, V.mul(C, .8), cl); b(RBOX, 0, .34, .18, .3, .34, .13, V.mul(C, .7), cl); b(BOX, -.12, .5, .2, .04, .28, .03, [.04, .04, .04]); b(RBOX, -.2, .0, .0, .08, .16, .14, dk, cl);
-    L(J.ne, J.he, .06, .055, [.07, .07, .07]);
-    // head: helmet, mask and lit goggles
-    const fw = this.dead ? V.mul(bk, -1) : dirOf(this.aimYaw, this.pitch), hu = this.dead ? V.norm(V.sub(J.he, J.ne)) : [0, 1, 0], H = xfLook(J.he, fw, hu), h = (m, x, y, z, sx, sy, sz, c, o) => G(m, xfMul(H, [1, 0, 0, 0, 1, 0, 0, 0, 1, x, y, z]), [sx, sy, sz], c, o);
-    h(RBOX, 0, 0, 0, .19, .24, .22, [.06, .06, .065]); h(BALL, 0, .055, .015, .27, .24, .30, dk, { m: MAT.PAINT }); h(RBOX, 0, .075, -.06, .25, .05, .2, dk); h(RBOX, 0, -.06, -.1, .12, .1, .09, [.09, .09, .09]); h(CYL, .07, -.075, -.1, .06, .05, .06, [.12, .12, .12]);
-    for (const s of [-1, 1]) h(RBOX, s * .045, .02, -.108, .07, .045, .03, [1, .34, .08], { e: this.dead ? max(0, 1.5 - this.deadT) : 3.2 });
-    for (const q of 'LR') {
-      const s = J['s' + q], e = J['e' + q], hd = J['h' + q], i = J['i' + q], k = J['k' + q], f = J['f' + q];
-      ball(s, .085, C); L(s, e, .072, .055, C); ball(e, .056, dk); L(e, hd, .052, .042, C); ball(hd, .052, [.05, .05, .05]);
-      ball(i, .1, C); L(i, k, .098, .07, C); ball(k, .072, dk); L(k, f, .068, .052, C);
-      const sh = V.norm(V.sub(k, f)), fd = this.dead ? V.norm(V.cross(r2, sh)) : V.norm(V.add(dirOf(this.yaw), sh, -V.dot(dirOf(this.yaw), sh) * .55)), M = xfLook(f, fd, sh); G(RBOX, xfMul(M, [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -.035, -.05]), [.11, .11, .28], [.045, .042, .04]); G(RBOX, xfMul(xfLook(k, fd, sh), [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -.05]), [.12, .15, .07], [.06, .06, .06]);
-    }
+    const J = this.J, D = this.dead, up = V.norm(V.sub(J.ne, J.pe)), rt = V.norm(V.sub(J.sR, J.sL)), fr = D ? V.norm(V.cross(up, rt)) : dirOf(this.yaw), fw = D ? fr : dirOf(this.aimYaw, this.pitch), hu = D ? V.norm(V.sub(J.he, J.ne)) : [0, 1, 0], t = Game.time * .31 + this.id * .77;
+    const B = People.rig(J, { head: xfLook(J.he, fw, hu), f: fr, hand: D ? null : this.hand, lid: D ? .8 : t % 1 > .97 ? 1 : 0 });
+    const ids = People.soldier(this.look || this.gunK); Models.want(ids, 1); GFX.model(SOLID, ids, B, { t: this.col, r: 1.2, c: V.mix(J.pe, J.ne, .3) });
     if (!this.dead && !this.noGun) gunModel(this.gunK, xfLook(this.gunP, this.gunD), SOLID);
   }
 }
