@@ -189,7 +189,7 @@ const FOES = { shield: Shield, wraith: Wraith, sapper: Sapper, mech: Mech };
 const MINI = { k: 'minigun', ammo: Infinity, res: Infinity };
 const Suit = {
   enter(P, s) {
-    Game.suits.splice(Game.suits.indexOf(s), 1); s.solid.gone = 1; World.solids = World.solids.filter(q => !q.gone); World.dirty = true; P.p = [...s.p]; P.mech = { armor: s.armor, rockets: s.rockets, heat: 0, hot: 0, spin: 0, barrel: 0, rt: 0, boot: 1, field: 0, fe: s.fe === undefined ? 1 : s.fe, cloak: 0, ce: 1, fhit: 0, hits: [], fdown: 0 }; Game.later(1.3, () => P.mech && Game.note('3 raises the force field, 4 cloaks the walker')); P.mech.max = max(420, s.armor); P.r = .58; P.h = 2.4; P.slideT = 0; P.reloadT = 0; P.cook = 0; P.kitT = 0; P.v = [0, 0, 0]; P.ads = 0; mouse.fire = mouse.held = mouse.aim = false; if (P.gear) P.gear.on = 0; Snd.play('mechUp', null, 1.4); Game.shake(.2);
+    Game.suits.splice(Game.suits.indexOf(s), 1); s.solid.gone = 1; World.solids = World.solids.filter(q => !q.gone); World.dirty = true; P.p = [...s.p]; P.mech = { armor: s.armor, rockets: s.rockets, heat: 0, hot: 0, spin: 0, barrel: 0, rt: 0, boot: 1, field: 0, fe: s.fe === undefined ? 1 : s.fe, cloak: 0, ce: 1, fhit: 0, hits: [], fdown: 0 }; Game.later(1.3, () => P.mech && Game.note('{gear} raises the force field, {cloak} cloaks the walker')); P.mech.max = max(420, s.armor); P.r = .58; P.h = 2.4; P.slideT = 0; P.reloadT = 0; P.cook = 0; P.kitT = 0; P.v = [0, 0, 0]; P.ads = 0; mouse.fire = mouse.held = mouse.aim = false; if (P.gear) P.gear.on = 0; Snd.play('mechUp', null, 1.4); Game.shake(.2);
     const q = Game.squads.find(s => s.mode === 'fight' && s.alive.length); if (q) Game.later(1.5, () => q.alive[0] && q.say(q.alive[0], 'suit', true));
   },
   leave(P, wreck) {

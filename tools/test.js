@@ -154,3 +154,8 @@ window.battle=(secs=240,o={})=>{const P=Player,R={t:0,steps:[],wrecks:0,dmg:0,sh
   else{const f=Game.vehicles.find(v=>v.k==='fighter');if(f&&!Space.gate&&!P.dead){P.p=V.add(f.p,[2.6,.05,0]);f.enter(P)}}
   if(P.dead){R.dead=s.t;break}Game.cam=P.camera();P.draw=0;Game.tick(1/60);if(P.p.some(v=>!isFinite(v))){R.err.push('nan '+i);break}}}catch(e){R.err.push(e.stack.split('\n').slice(0,4).join(' | '))}
  Fighter.prototype.hurt=hu;Fighter.prototype.wreck=wr;for(const k in keys)keys[k]=false;mouse.held=mouse.aim=false;Game.mode='test';R.hp=Space.hp|0;R.parts=Space.parts.filter(p=>!p.dead).map(p=>p.kind+':'+(p.hp|0));R.p=P.p.map(v=>v|0);return R};'ok'
+
+// a pretend controller: padOn(); then pad({b:[7],l:[0,-1],r:[.2,0]},frames)
+window.padOn=()=>{window.__pad={connected:true,timestamp:1,buttons:Array.from({length:17},()=>({pressed:false,value:0})),axes:[0,0,0,0]};navigator.getGamepads=()=>[__pad];};
+window.pad=(o={},n=1,tick=1)=>{const b=o.b||[];__pad.buttons.forEach((q,i)=>{q.pressed=b.includes(i);q.value=q.pressed?1:0});const l=o.l||[0,0],r=o.r||[0,0];__pad.axes=[l[0],l[1],r[0],r[1]];__pad.timestamp++;for(let i=0;i<n;i++){Pad.poll(1/60);if(tick&&Game.mode==='play'){Game.cam=Player.camera();Game.tick(1/60)}}};
+window.tap=b=>{pad({b:[b]},4);pad({},4)};'ok'

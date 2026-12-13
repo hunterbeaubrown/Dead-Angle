@@ -29,3 +29,8 @@ window.sheet=async(list,cols=2,w=400,h=300)=>{const cv=document.getElementById('
 window.boot=async m=>{};'ok'
 
 window.waitAll=async(ids=Models.all(),s=40)=>{Models.want(ids);const t=performance.now();while(Models.left(ids)&&performance.now()-t<s*1e3)await new Promise(r=>setTimeout(r,50));return [performance.now()-t|0,Models.left(ids),Models.broken]};'ok'
+
+// load any level by itself and stand at its start: lev(district(8,[...])); then look([x,y,z],yaw,pitch)
+window.lev=(L,ready)=>{Story.hang();Game.story=0;Game.mode='play';document.getElementById('menu').hidden=true;Game.enter({...L,hold:0,ready(l){const s=l.start||[1,1],c=World.cellAt(s[0]*C+12,s[1]*C+12);const k=World.nearestFree(c.x+12,c.z+12);Player.reset(World.cx(k),World.cz(k),-Math.PI/2);if(l.hall&&typeof crown!=='undefined')crown(l);ready&&ready(l)}});const t=performance.now();let n=0;while(Game.L&&performance.now()-t<40000){Game.loadTick(1);n++}window.__map=()=>{const o=[];for(let J=0;J<L.n;J++)o.push(Array.from({length:L.n},(_,I)=>(World.cellAt(I*C+12,J*C+12)||{}).type).join(' '));return o.join('\n')};return (performance.now()-t|0)+' ms'};
+window.eyeAt=(p,yaw=0,pitch=0,fov)=>{Player.god=1;const cm=Player.camera;Player.camera=()=>({m:xf(p[0],p[1],p[2],yaw,pitch,0),fov:fov||1.2});for(const c of World.cells.values())c.seen=true;for(const e of World.edges.values())e.shown=true;const d=drawViewGun;Game.draw(1/60);Game.draw(1/60);Player.camera=cm};
+'ok'

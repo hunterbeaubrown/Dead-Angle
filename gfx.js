@@ -217,13 +217,13 @@ void main(){
    if(vc.a<=0.){ c*=texture(LM,vec3(wp.xz/mapS,ly)).rgb*pw(wp.xz)*.8+.03+skya*.3; for(int i=0;i<8;i++){vec3 d=dp[i].xyz-wp;c+=vc.rgb*dc[i]*max(0.,1.-length(d)/dp[i].w)*.4;} } else c*=vc.a;
    O=vec4(c*a,a*(1.-vx.z)); return; }
  if(m==27){ float f=1.-abs(dot(N,E)); vec2 q=vec2(atan(ln.z,ln.x)*3.,asin(clamp(ln.y,-1.,1.))*3.6)*2.; vec2 s=vec2(1.,1.732),a1=mod(q,s)-s*.5,b1=mod(q+s*.5,s)-s*.5; vec2 g=dot(a1,a1)<dot(b1,b1)?a1:b1; float e=smoothstep(.40,.5,max(abs(g.x),dot(abs(g),vec2(.5,.866)))); float w=.5+.5*sin(wp.y*5.-time*5.); float a=(f*f*.55+e*(.14+.25*w)+.03)*vx.y; O=vec4(vc.rgb*a*(1.2+vc.a),a*.15); return; }
- vec3 an=abs(ln); bool M=mdl>.5; bool world=!M&&(m==1||m==2||m==3||m==10||m==12||m==13||m==14||(m>17&&m<25)||m==26);
+ vec3 an=abs(ln); bool M=mdl>.5; bool world=!M&&(m==1||m==2||m==3||m==10||m==12||m==13||m==14||(m>17&&m<25)||m==26||m==37);
  vec3 P=M?lp:world?wp:lp*sz+(m<25?fract(vc.rgb*7.3)*2.:vec3(0)); vec3 aw=world?abs(N):an;
  bool ay=aw.y>.6,ax2=!ay&&aw.x>aw.z; vec3 gx=dFdx(P),gy=dFdy(P); vec2 uv=ay?P.xz:ax2?P.zy:P.xy,ux=ay?gx.xz:ax2?gx.zy:gx.xy,uy=ay?gy.xz:ax2?gy.zy:gy.xy;
  vec3 c=vc.rgb; float rough=.7,spec=.04,edge=0.;
  vec2 mu=clamp(wp.xz+N.xz*.36,zl.xy,zl.zw)/mapS; vec4 lm=texture(LM,vec3(mu,ly)); float fy=wp.y-(lm.a>.5?3.6*clamp(floor((wp.y+.02)/3.6),0.,2.):0.);
  if(bevel>0.&&!world&&!M&&max(an.x,max(an.y,an.z))>.999&&sz.x*sz.y*sz.z>1e-7){ vec3 d=(.5-abs(lp))*sz; vec3 k=(1.-an)*smoothstep(.014,0.,d); edge=max(k.x,max(k.y,k.z)); }
- int tl=TL[m]; if(tl>=0){ float s=TS[m]*(M&&(m==6||m==7)?7.:1.); if(m==4&&sz.x>sz.z){uv=uv.yx;ux=ux.yx;uy=uy.yx;} vec2 q=uv*s,qx=ux*s,qy=uy*s; float l=float(tl);
+ int tl=m<36?TL[m]:-1; vec3 win=vec3(0.); if(tl>=0){ float s=TS[m]*(M&&(m==6||m==7)?7.:1.); if(m==4&&sz.x>sz.z){uv=uv.yx;ux=ux.yx;uy=uy.yx;} vec2 q=uv*s,qx=ux*s,qy=uy*s; float l=float(tl);
    vec3 p1=dFdx(wp),p2=dFdy(wp),c1=cross(p2,N),c2=cross(N,p1),T=c1*qx.x+c2*qy.x,B=c1*qx.y+c2*qy.y; float im=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-20)); T*=im;B*=im;
    if((m==12||m==18||m==20||m==24||m==17||m==13)&&D<14.){ float z=textureGrad(TA,vec3(q,l),qx,qy).a; vec2 v=vec2(dot(E,T),dot(E,B))/max(dot(E,N),.3); q+=v*(z-.62)*s*(m==20?.10:m==18?.05:.030); }
    vec4 t=textureGrad(TA,vec3(q,l),qx,qy); vec2 nm=textureGrad(TN,vec3(q,l),qx,qy).rg*2.-1.;
@@ -248,6 +248,8 @@ void main(){
  else if(m==25){ c*=.9+.16*fb(uv*40.); c=mix(c,c*vec3(1.1,.75,.7),.25*fb(uv*9.)); rough=.55; spec=.035; }
  else if(m==26){ vec2 w=wp.xz; vec3 k=vec3(ns(w*1.3+time*.5)-.5+(ns(w*4.1-time*.8)-.5)*.5,0.,ns(w.yx*1.4-time*.45)-.5+(ns(w.yx*4.4+time*.7)-.5)*.5); N=normalize(N+k*.12); rough=.04; spec=.5; }
  else if(m==11){ vec2 q=lp.xy+.5; float l=step(.35,h(vec2(floor(q.y*14.),floor(q.x*9.+h(vec2(floor(q.y*14.),2.))*5.)))); c*=an.z>.5?.25+.9*l*step(.08,q.x)*step(q.x,.92)+.1*sin(wp.y*700.+time*9.):.02; }
+ else if(m==37){ rough=.8; c*=.7+.5*fb(uv*.6+vc.rg*90.); c*=1.-.35*smoothstep(.5,.85,fb(vec2(uv.x*1.5,uv.y*.14))); if(aw.y<.5){ vec2 sh=fract(floor(vc.rg*400.+.5)*.47925), g=vec2(sh.x>.5?2.2:1.7,3.6), u=uv/g, id=floor(u), f=(fract(u)-vec2(.5,.52))*g, fw=fwidth(uv)+.004; vec2 hw=sh.y>.6?vec2(g.x*.5-.12,1.05):vec2(g.x*.27,.95); vec2 k=smoothstep(hw+fw,hw-fw,abs(f)); float w=k.x*k.y; vec2 fr2=smoothstep(hw-.07-fw,hw-.07+fw,abs(f)); float bar=max(max(fr2.x,fr2.y),smoothstep(.04+fw.x,.03,abs(f.x))*step(sh.y,.6)); float r1=h2(id+floor(vc.rg*400.+.5)+(ax2?31.:0.)), r2=h2(id*1.7+9.+floor(vc.gb*400.+.5)), r3=h2(vec2(floor(id.x*.25),id.y)+51.+floor(vc.rb*400.+.5)); float on=step(r1,vc.a)+step(r3,vc.a*.35); on=min(on,1.);
+   vec3 tint=r2<.62?vec3(1.,.66,.34):r2<.86?vec3(.85,.90,1.):r2<.95?vec3(.45,.70,1.):vec3(1.,.40,.30); float blind=step(f.y/hw.y,1.-2.*fract(r2*7.3)*step(.5,fract(r2*13.1))); float inr=(.45+.55*fract(r1*91.))*(.55+.45*smoothstep(-1.2,.9,f.y))*(.35+.65*blind)*(.75+.5*ns(f*2.5+id*7.)); win=tint*on*inr*w*(1.-bar*.9)*1.15; c=mix(c,mix(vec3(.012,.015,.02),vec3(.05),bar),w); c*=1.-.35*smoothstep(1.5,1.65,f.y)*(1.-w); rough=mix(.8,.12,w); spec=mix(.03,.12,w); } }
  else if(tl<0){ c*=.86+.2*fb(uv*11.); rough=.5; spec=.06; }
  float gs=0.; if(wn.y>.9&&(fy<.1||m==26)) gs=m==26?.93:(m==10||m==23)?clamp((1.-rough)*1.15,0.,.9):m==14?clamp((.85-rough)*1.15,0.,.92):m==13?(1.-rough)*.6:0.;
  // baked room light with a dominant direction
@@ -264,7 +266,7 @@ void main(){
    lit+=dc[i]*a*(max(dot(N,d),0.)*.9+.1); sc+=dc[i]*a*pow(max(dot(N,normalize(d+E)),0.),gl)*spec*2.; }
  if(flash>0.){ vec3 lo=eye+vec3(0,-.12,0); vec3 d=lo-wp; float r=length(d); d/=r; float k=dot(-d,fdir); float co=smoothstep(.86,.965,k)*(.75+.25*smoothstep(.995,.97,k)); float a=flash*co*6./(1.+r*r*.16);
    vec3 fc=vec3(1.,.94,.82); lit+=fc*a*max(dot(N,d),0.)*.55; sc+=fc*a*pow(max(dot(N,normalize(d+E)),0.),gl)*spec*1.5; }
- float vc2=vc.a; vec3 o=c*lit+sc*(m==30?vec3(.34):m==5?mix(vec3(1),c*3.,.5):vec3(1)); if(m==15) vc2*=step(.0,sin(time*(2.+5.*h(floor(at3(wp)*9.)))+40.*h(floor(at3(wp)*9.)+3.))); if(m==16) vc2*=PW; o+=vc.rgb*vc2*(m==11?c/max(vc.rgb,vec3(.01)):vec3(1));
+ float vc2=vc.a; vec3 o=c*lit+sc*(m==30?vec3(.34):m==5?mix(vec3(1),c*3.,.5):vec3(1)); if(m==15) vc2*=step(.0,sin(time*(2.+5.*h(floor(at3(wp)*9.)))+40.*h(floor(at3(wp)*9.)+3.))); if(m==16) vc2*=PW; if(m==37) vc2=0.; o+=win+vc.rgb*vc2*(m==11?c/max(vc.rgb,vec3(.01)):vec3(1));
  float fg=1.-exp(-D*fogd); o=mix(o,fogc+(op>.5?vec3(0):L*.022),fg);
  if(m==9){ float a=(.10+.5*fr)*min(1.,vx.y); O=vec4(vc.rgb*L*.15+sc*4.+L*fr*.25,a); return; }
  O=vec4(o*vx.y,vx.y<.999?vx.y:vm>.5?1.:gs);
