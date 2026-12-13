@@ -10,7 +10,7 @@ const Pad = {
   on: 0, gp: null, b: [], t: [], st: {}, l: [0, 0], r: [0, 0], mag: 0, run: 0, crouchT: 0, near: null, nearT: 0, last: null, snap: 0, rep: 0, fx: 0, xbox: /xbox/i.test(navigator.userAgent),
   text(s) { return s.replace(/\{(\w+)\}/g, (m, k) => CONTROLS[k] ? `<kbd>${CONTROLS[k][this.on]}</kbd>` : m).replace(/<kbd>E<\/kbd>/g, () => `<kbd>${CONTROLS.use[this.on]}</kbd>`); },
   plain(s) { return s.replace(/\{(\w+)\}/g, (m, k) => CONTROLS[k] ? CONTROLS[k][this.on] : m); },
-  use(on) { if (this.on === on) return; this.on = on; document.body.classList.toggle('pad', !!on); Game.tip = null; if (!on) this.clear(); if (typeof Story !== 'undefined') { Story.drawn = null; if (Game.talk && Story.show) Story.show(); } },
+  use(on) { if (this.on === on) return; this.on = on; document.body.classList.toggle('pad', !!on); if (typeof Menu !== 'undefined') Menu.big(); Game.tip = null; if (!on) this.clear(); if (typeof Story !== 'undefined') { Story.drawn = null; if (Game.talk && Story.show) Story.show(); } },
   clear() { for (const k in this.st) if (this.st[k]) { this.st[k] = 0; keys[k] = false; } if (this.ownAim) mouse.aim = false; if (this.ownFire) mouse.held = false; this.ownAim = this.ownFire = 0; this.run = 0; this.crouchT = 0; this.mag = 0; },
   hold(code, v) { v = v ? 1 : 0; if ((this.st[code] || 0) === v) return; this.st[code] = v; if (v) press(code); else release(code); },
   rumble(a, ms = 140) { const g = this.gp, v = g && g.vibrationActuator; if (!this.on || !opts.rumble || !v || !v.playEffect || a < .03) return; const n = performance.now(); if (n < this.fx && a < this.fa) return; this.fx = n + ms * .6; this.fa = a; try { const p = v.playEffect('dual-rumble', { duration: ms, strongMagnitude: clamp(a), weakMagnitude: clamp(a * .7 + .05) }); if (p && p.catch) p.catch(() => { }); } catch { } },
@@ -55,7 +55,7 @@ const Pad = {
     if (e) { const d = V.sub(V.mix(e.q.J.pe, e.q.J.ne, .75), o); this.last = { q: e.q, yaw: P.yaw, pitch: P.pitch, y: angDiff(atan2(-d[0], -d[2]), P.yaw), p: atan2(d[1], hypot(d[0], d[2])) - P.pitch }; } else this.last = null;
   },
   // ---------- menus ----------
-  items() { const all = [...document.querySelectorAll('[data-nav]')].filter(q => !q.hidden && q.offsetParent !== null || q.id === 'menu' && !q.hidden), top = all[all.length - 1]; return top ? [...top.querySelectorAll('button,select,input,[tabindex]')].filter(q => !q.disabled && q.offsetParent !== null) : []; },
+  items() { const all = [...document.querySelectorAll('[data-nav]')].filter(q => !q.hidden && q.getClientRects().length), top = all[all.length - 1]; return top ? [...top.querySelectorAll('button,select,input,[tabindex]')].filter(q => !q.disabled && q.offsetParent !== null) : []; },
   focus(el) { const l = this.items(); el = el || (l.includes(document.activeElement) ? document.activeElement : l.find(q => q.autofocus) || l[0]); if (el) { el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'nearest' }); } return el; },
   menu(dirs, hit) {
     const l = this.items(); if (!l.length) return; let el = document.activeElement; if (!l.includes(el)) { el = this.focus(); if (dirs.some(Boolean)) return; } const adj = d => { if (el.type === 'range') { el.value = +el.value + d * (+el.max - +el.min) / 12; el.dispatchEvent(new Event('input')); return 1; } if (el.tagName === 'SELECT') { el.selectedIndex = clamp(el.selectedIndex + d, 0, el.options.length - 1); el.dispatchEvent(new Event('input')); return 1; } };
