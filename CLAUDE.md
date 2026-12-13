@@ -6,7 +6,7 @@ No dependencies, no build step, no assets: everything is code. Keep it that way 
 
 Published, both private:
 - Version 5 (the old clinic story): https://claude.ai/artifact/Vi8tcjNeT4wNS1uUrUrean, slug `e87e3d48-dacb-4de7-8e5a-98823251fc93`.
-- Version 6 (this redesign): @@V6@@
+- Version 6 (this redesign): https://claude.ai/artifact/PWDAPEt8rwJBDco8CNfFT9, slug `b63d1d64-8551-48c0-be30-9cf4cfa619c4`.
 Publish only the files in the project root that the game loads (index.html, the 20 scripts it names, and sculptor.js, which models.js starts
 as a background worker), never `tools/`, `docs/`, `shelf/` or `versions/`.
 
