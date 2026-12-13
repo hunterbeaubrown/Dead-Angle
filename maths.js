@@ -2,7 +2,7 @@
 /* maths.js — vectors, transforms, and the numbers that name materials, shapes and layers. Used by the page and by the sculpting workers. */
 
 // ---------- math ----------
-const { sin, cos, abs, min, max, sqrt, PI, floor, hypot, atan2, exp } = Math;
+const { sin, cos, tan, acos, abs, min, max, sqrt, PI, floor, hypot, atan2, exp } = Math;
 const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
 const damp = (a, b, k, dt) => lerp(a, b, 1 - exp(-k * dt));

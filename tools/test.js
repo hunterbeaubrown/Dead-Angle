@@ -16,7 +16,7 @@ window.bot=(secs,o={})=>{const R={deaths:0,kills:0,err:[],nan:0,depth:0,shifts:0
    if(i%420===0&&tgt&&P.nades){P.startThrow()}if(i%420===30)P.endThrow();if(i%300===0)P.boot();if(o.boom&&i%(o.boom*60)===0)Game.boomAt([P.p[0]+rnd(-8,8),rnd(.1,1.5),P.p[2]+rnd(-8,8)]);
    R.use=R.use||{};const U=k=>R.use[k]=(R.use[k]||0)+1;if(!P.mech&&P.hp<50&&P.kits&&P.kitT<=0&&!o.god){P.heal();U('kit')}if(!P.mech&&i%500===0&&P.c4){P.plant();U('c4')}if(i%500===120&&Game.charges.length){P.detonate();U('det')}if(i%200===0){keys.KeyZ=rnd()<.3;keys.KeyX=!keys.KeyZ&&rnd()<.3}if(i%300===150&&P.gear){P.useGear();U(P.gear&&P.gear.k)}
    if(P.mech){U('mechFrames');mouse.aim=i%180<20&&!!tgt;if(i%400===0)P.boot();if(o.hop&&i%1500===0&&P.mech.boot<=0){P.interact();U('leave')}}else if(i%30===0&&P.suit()){P.interact();U('enter')}
-   if(i%600===0&&o.spec&&Game.foes().length<9){const k=['mech','shield','wraith','sapper'][(i/600)%4],a=Game.free([...World.cells.values()][Math.floor(Math.random()*World.cells.size)]);if(a){Game.squads.push(new Squad([a,[a[0]+.6,a[1]+.6]],[k,'rifle']));U('+'+k)}}
+   if(i%600===0&&o.spec&&Game.foes().length<9){const k=['mech','shield','wraith','sapper','hunter','blade'][(i/600)%6],a=Game.free([...World.cells.values()][Math.floor(Math.random()*World.cells.size)]);if(a){Game.squads.push(new Squad([a,[a[0]+.6,a[1]+.6]],[k,'rifle']));U('+'+k)}}
    R.bodies=Math.max(R.bodies||0,Phys.B.length);R.busy=Math.max(R.busy||0,Phys.busy);
    if(i%120===0){if(Math.hypot(P.p[0]-lastP[0],P.p[2]-lastP[1])<.4){st++;if(st>2){R.stuck++;path=[];pt=0}}else st=0;lastP=[P.p[0],P.p[2]]}
    if(!isFinite(P.p[0]+P.p[1]+P.p[2]+P.yaw+P.hp))R.nan++;for(const e of f)if(!isFinite(e.p[0]+e.p[1]+e.p[2]+e.yaw))R.nan++;

@@ -51,6 +51,7 @@ input{accent-color:#ff5a26}input[type=checkbox]{width:18px;height:18px}
 #talk{position:absolute;left:50%;bottom:7%;width:min(720px,92vw);transform:translateX(-50%);background:#05070ae0;padding:18px 24px 16px;font-size:20px;line-height:1.45;opacity:0;transition:opacity .2s}#talk.on{opacity:1}#talk h2{margin:0 0 4px;font-size:17px;font-weight:400;color:#ff9d3c}#talk p{margin:0}#talk ol{list-style:none;margin:12px 0 0;padding:0;font-size:18px}#talk li{padding:5px 10px;color:#c6ccc8}#talk li.at{background:#ffffff1c;color:#fff}#talk li kbd{margin-right:10px}#talk small{display:block;margin-top:10px;font-size:14px;color:#8d9693}
 #goal{position:absolute;right:30px;top:22px;width:min(300px,40vw);text-align:right;font-size:17px;line-height:1.4;text-shadow:0 1px 3px #000}#goal small{display:block;font-size:15px;color:#aeb6b3}#way div{position:absolute;left:0;top:0;text-align:center;font-size:14px;text-shadow:0 1px 3px #000;color:#ffd9a8;white-space:nowrap}#way div::before{content:"";display:block;width:11px;height:11px;margin:0 auto 3px;background:#ff9d3c;transform:rotate(45deg);box-shadow:0 0 6px #000}
 #lock{position:absolute;left:0;top:0;width:46px;height:46px;margin:-23px;border:2px solid #ff4a2e;opacity:0;clip-path:polygon(0 0,30% 0,30% 100%,70% 100%,70% 0,100% 0,100% 100%,0 100%)}
+#cone{position:absolute;left:50%;top:50%;border:1px solid #7fe0ff;border-radius:50%;opacity:0;transition:opacity .2s}#locks div{position:absolute;left:0;top:0;--c:#7fe0ff99;background:linear-gradient(var(--c),var(--c)) 0 0/30% 2px,linear-gradient(var(--c),var(--c)) 0 0/2px 30%,linear-gradient(var(--c),var(--c)) 100% 0/30% 2px,linear-gradient(var(--c),var(--c)) 100% 0/2px 30%,linear-gradient(var(--c),var(--c)) 0 100%/30% 2px,linear-gradient(var(--c),var(--c)) 0 100%/2px 30%,linear-gradient(var(--c),var(--c)) 100% 100%/30% 2px,linear-gradient(var(--c),var(--c)) 100% 100%/2px 30%;background-repeat:no-repeat}#locks .on{--c:#ff9d3c}#locks i{position:absolute;left:0;right:0;top:100%;text-align:center;font-style:normal;font-size:11px;letter-spacing:2px;color:#ff9d3c}#warn{position:absolute;left:0;right:0;top:70%;text-align:center;font-size:18px;color:#ff6a4a;text-shadow:0 1px 3px #000;opacity:0;transition:opacity .15s}
 .ghost{background:#ffffff1f;color:#e9ece8;margin-left:10px;padding:12px 20px}.ghost:hover{background:#ffffff38}[hidden]{display:none!important}
 </style>
 </head>
@@ -58,7 +59,7 @@ input{accent-color:#ff5a26}input[type=checkbox]{width:18px;height:18px}
 <canvas id="c"></canvas>
 <div id="hud">
   <div id="cross"><i></i><i></i><i></i><i></i></div><div id="mark"></div><div id="dmg"></div><div id="ai"></div>
-  <div id="msg"></div><div id="area"></div><div id="note"></div><div id="tip"></div><div id="depth"></div><div id="goal"></div><div id="way"></div><div id="lock"></div><div id="subs"></div><div id="talk"></div>
+  <div id="msg"></div><div id="area"></div><div id="note"></div><div id="tip"></div><div id="depth"></div><div id="goal"></div><div id="way"></div><div id="lock"></div><div id="cone"></div><div id="locks"></div><div id="warn">Guided rounds locking on. Slide or get behind cover</div><div id="subs"></div><div id="talk"></div>
   <div id="bars"><label><span id="hpl">Health</span><div class="bar"><i id="hp"></i></div></label><label>Slow time<div class="bar"><i id="mt"></i></div></label></div>
   <div id="gun"><div id="ammo">15</div><div><div id="res"></div><div id="nades"></div><div id="gear"></div></div></div>
 </div>
@@ -101,6 +102,7 @@ input{accent-color:#ff5a26}input[type=checkbox]{width:18px;height:18px}
 <script src="foes.js"></script>
 <script src="melee.js"></script>
 <script src="vehicles.js"></script>
+<script src="smart.js"></script>
 <script src="story.js"></script>
 <script src="rifts.js"></script>
 <script src="escher.js"></script>

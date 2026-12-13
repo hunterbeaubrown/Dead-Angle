@@ -46,5 +46,6 @@ function drawViewGun(P, cam, dt) {
     hand(0, xfMul(M, h), pz, long ? [-.34, -.46, -.08] : [-.30, -.52, -.02]);
   }
   if (P.bootT > 0) { const u = 1 - P.bootT / .42, e = sin(PI * clamp(u * 1.15)), T = cam.m, f = [.02, -.42 + e * .22, -.2 - e * .62], kn = [.06, -.42 + e * .08, .02 - e * .12]; GFX.limb(VIEW, xfPt(T, [.1, -.6, .3]), xfPt(T, kn), .1, .08, [.10, .11, .12], { m: MAT.CLOTH }); GFX.limb(VIEW, xfPt(T, kn), xfPt(T, f), .075, .055, [.10, .11, .12], { m: MAT.CLOTH }); GFX.put(VIEW, RBOX, xfMul(T, xf(f[0], f[1] + .04, f[2] - .03, 0, 1.25)), [.11, .12, .30], [.04, .04, .04], poly); }
+  if (a > .6 && G.sight && k !== 'shotgun' && P.reloadT <= 0) { const e = [cam.m[9], cam.m[10], cam.m[11]]; GFX.put(BLEND, BALL, xf(...V.add(e, V.norm([-cam.m[6], -cam.m[7], -cam.m[8]]), 1.2)), [.011, .011, .011], k === 'smg' ? [.3, 1, .35] : G.smart ? [.35, .85, 1] : [1, .12, .08], { m: MAT.SOFT, a: (a - .6) * 2.4, e: 9, add: 1 }); }
   if (Game.flashT > 0) { const s = rnd(.8, 1.2) * (k === 'shotgun' ? 1.6 : 1), o = { m: MAT.SOFT, a: .95, e: 9, add: 1 }, z = { pistol: -.16, smartp: -.18, smg: -.42, smartr: -.50 }[k] || -.69, f = (z, r) => GFX.put(BLEND, BALL, xfMul(M, xf(0, .035, z)), [r * s, r * s, r * s * 1.5], [1, .66, .28], o); f(z, .07); f(z - .06, .05); f(z + .01, .16); } GFX.ghost = 0;
 }
