@@ -42,7 +42,7 @@ const World = (() => {
   const gi = v => floor(v / CS), k2 = (x, z) => clamp(gi(z - oz), 0, NZ - 1) * NX + clamp(gi(x - ox), 0, NX - 1);
   const ci = (x, z, y = 0, tol = .8) => { const k = k2(x, z); if (!tiers || y + tol < ST) return k; for (let l = NL - 1; l; l--) if (deck[l * N2 + k] && l * ST <= y + tol) return l * N2 + k; return k; }; // the node somebody at height y stands on
   const cx = i => ox + (i % NX + .5) * CS, cz = i => oz + (floor((i % N2) / NX) + .5) * CS, cy = i => ny[i];
-  const nodeBy = (x, z, y) => { const k = k2(x, z); if (!tiers) return k; let b = k, bd = abs(ny[k] - y); for (let l = 1; l < NL; l++) if (deck[l * N2 + k] && abs(l * ST - y) < bd) { bd = abs(l * ST - y); b = l * N2 + k; } return b; };
+  const nodeBy = (x, z, y) => { const k = k2(x, z); if (!tiers) return k; let b = k, bd = abs(ny[k] - y); for (let l = 1; l < NL; l++) if (deck[l * N2 + k] && abs(ny[l * N2 + k] - y) < bd) { bd = abs(ny[l * N2 + k] - y); b = l * N2 + k; } return b; };
   const key = (I, J) => I + '|' + J, cellAt = (x, z) => W.cells.get(key(floor(x / C), floor(z / C))), mod = (a, n) => ((a % n) + n) % n;
   const tileAt = (c, x, z) => clamp(floor(z - c.z), 0, C - 1) * C + clamp(floor(x - c.x), 0, C - 1), GAP = .8, PIT = .28; // ceilings and floors break in 1 m tiles
   const terr = (x, z) => { x = clamp(x - ox, 0, SPAN - .001); z = clamp(z - oz, 0, SPAN - .001); const i = floor(x), j = floor(z), u = x - i, v = z - j, w = SPAN + 1, k = j * w + i; return (hm[k] * (1 - u) + hm[k + 1] * u) * (1 - v) + (hm[k + w] * (1 - u) + hm[k + w + 1] * u) * v; };
@@ -287,7 +287,7 @@ const World = (() => {
     for (const c of W.cells.values()) { const a = (c.x - ox) / CS, b = (c.z - oz) / CS; if (a < 0 || b < 0 || a >= NX || b >= NZ) continue; for (let j = b; j < b + w2; j++) for (let i = a; i < a + w2; i++) { const k = j * NX + i; walk[k] = 0; ny[k] = hm ? terr(ox + (i + .5) * CS, oz + (j + .5) * CS) : 0; hgt[k] = c.h + (c.tile && c.tile[((j - b) >> 1) * C + ((i - a) >> 1)] <= 0 ? GAP : 0); } }
     for (const s of W.solids) if (s.deck || s.step) { // upper floors and flights of steps
       const l = Math.round(s.y1 / ST), i0 = max(0, Math.ceil((s.x0 - ox) / CS - .5)), i1 = min(NX - 1, floor((s.x1 - ox) / CS - .5)), j0 = max(0, Math.ceil((s.z0 - oz) / CS - .5)), j1 = min(NZ - 1, floor((s.z1 - oz) / CS - .5));
-      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = j * NX + i; if (s.step) { tiers = true; stair[k] = 1; ny[k] = max(ny[k], s.y1); for (let b = max(0, j - 1); b <= min(NZ - 1, j + 1); b++) for (let a = max(0, i - 1); a <= min(NX - 1, i + 1); a++) strB[b * NX + a] = 1; } else if (l > 0 && l < NL) { tiers = true; deck[l * N2 + k] = 1; walk[l * N2 + k] = 0; ny[l * N2 + k] = l * ST; } }
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = j * NX + i; if (s.step) { const u = min(NL - 1, floor((s.y0 + .05) / ST)), n = max(0, u) * N2 + k; tiers = true; stair[k] = 1; if (u > 0 && !deck[n]) { deck[n] = 1; walk[n] = 0; ny[n] = u * ST; } ny[n] = max(ny[n], s.y1); for (let b = max(0, j - 1); b <= min(NZ - 1, j + 1); b++) for (let a = max(0, i - 1); a <= min(NX - 1, i + 1); a++) strB[b * NX + a] = 1; } else if (l > 0 && l < NL) { tiers = true; const n = l * N2 + k; walk[n] = 0; ny[n] = deck[n] ? max(ny[n], l * ST) : l * ST; deck[n] = 1; } }
     }
     for (const s of W.solids) {
       const x0 = s.x0 - ox, x1 = s.x1 - ox, z0 = s.z0 - oz, z1 = s.z1 - oz;
@@ -346,8 +346,8 @@ const World = (() => {
   const push = (i, c) => { let k = heapI.length; heapI.push(i); heapC.push(c); while (k) { const p = (k - 1) >> 1; if (heapC[p] <= c) break; heapI[k] = heapI[p]; heapC[k] = heapC[p]; k = p; } heapI[k] = i; heapC[k] = c; };
   const pop = () => { const r = heapI[0], li = heapI.pop(), lc = heapC.pop(), n = heapI.length; if (n) { let k = 0; for (; ;) { let c = 2 * k + 1; if (c >= n) break; if (c + 1 < n && heapC[c + 1] < heapC[c]) c++; if (heapC[c] >= lc) break; heapI[k] = heapI[c]; heapC[k] = heapC[c]; k = c; } heapI[k] = li; heapC[k] = lc; } return r; };
   function nearestFree(x, z, y = 0) {
-    const i = ci(x, z, y); if (!walk[i]) return i; let b = -1, bd = 1e9; const o = i - i % N2, a = i % NX, c = floor((i % N2) / NX);
-    for (let r = 1; r < 9 && b < 0; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) { const I = a + di, J = c + dj; if (I < 0 || J < 0 || I >= NX || J >= NZ) continue; const k = o + J * NX + I; if (!walk[k]) { const d = hypot(cx(k) - x, cz(k) - z); if (d < bd) { bd = d; b = k; } } }
+    const i = ci(x, z, y), hole = k => k >= N2 && !deck[k] && y - ny[k] > 1, brink = hole(i); if (!walk[i] && !brink) return i; let b = -1, bd = 1e9; const o = i - i % N2, a = i % NX, c = floor((i % N2) / NX); // brink: on the very edge of a hole, so the floor beside it counts
+    for (let r = 1; r < (brink ? 3 : 9) && b < 0; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) { const I = a + di, J = c + dj; if (I < 0 || J < 0 || I >= NX || J >= NZ) continue; const k = o + J * NX + I; if (!walk[k] && !(brink && hole(k))) { const d = hypot(cx(k) - x, cz(k) - z); if (d < bd) { bd = d; b = k; } } }
     return b < 0 ? i : b;
   }
   /* flood([x, y, z], penalty(i) -> extra cost, score(i, cost) -> lower is better / null) -> best {i, cost, path}
@@ -361,7 +361,7 @@ const World = (() => {
       for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
         if (!di && !dj) continue; const I = a + di, J = b + dj; if (I < 0 || J < 0 || I >= NX || J >= NZ) continue;
         const q = J * NX + I; if (tiers && (sb || strB[q])) { // on or beside a staircase heights decide what connects
-          if (di && dj) continue; for (let l = 0; l < NL; l++) { const k = l * N2 + q; if (walk[k] === 2 || done[k] || (l && !deck[k]) || abs(ny[k] - ny[i]) > .62) continue; const nc = c + .55 + (penalty ? penalty(k) : 0); if (nc < cost[k]) { cost[k] = nc; from[k] = i; push(k, nc); } } continue;
+          if (di && dj) continue; for (let l = 0; l < NL; l++) { const k = l * N2 + q; if (walk[k] === 2 || done[k] || (l && !deck[k]) || abs(ny[k] - ny[i]) > .45 || ((walk[k] || vi) && abs(ny[k] - ny[i]) > .1)) continue; const nc = c + .55 + (walk[k] ? 1.1 : 0) + (penalty ? penalty(k) : 0); if (nc < cost[k]) { cost[k] = nc; from[k] = i; push(k, nc); } } continue;
         }
         const k = o + q; if (o && !deck[k]) { if ((di && dj) || vi) continue; let l = o / N2 - 1; while (l && !deck[l * N2 + q]) l--; const g = l * N2 + q; if (ny[i] - ny[g] > 4 || walk[g] || done[g]) continue; const nc = c + 4 + (penalty ? penalty(g) : 0); if (nc < cost[g]) { cost[g] = nc; from[g] = i; push(g, nc); } continue; }
         if (walk[k] === 2 || done[k]) continue; if (di && dj && (vi || walk[k] || walk[o + b * NX + I] || walk[o + J * NX + a])) continue;
@@ -376,10 +376,11 @@ const World = (() => {
     const x0 = cx(a), z0 = cz(a), x1 = cx(b), z1 = cz(b), n = Math.ceil(hypot(x1 - x0, z1 - z0) / .2); let y = ny[a];
     for (let k = 0; k <= n; k++) {
       const x = lerp(x0, x1, k / n), z = lerp(z0, z1, k / n), i = nodeBy(x, z, y);
-      if (walk[i] || (pen && pen(i) > .3) || (tiers && abs(ny[i] - y) > .62)) return false; y = ny[i];
+      if (walk[i] || (pen && pen(i) > .3) || (tiers && abs(ny[i] - y) > .45)) return false; y = ny[i];
       for (const [u, v] of [[.16, 0], [-.16, 0], [0, .16], [0, -.16]]) { const j = nodeBy(x + u, z + v, y); if (walk[j] || (tiers && abs(ny[j] - y) > .95)) return false; }
     } return !tiers || abs(y - ny[b]) < .1;
   };
+  const onStep = i => tiers && strB[i % N2] && abs(ny[i] - ST * Math.round(ny[i] / ST)) > .1;
   function simplify(raw, pen) { // -> [{x, y, z, vault?, drop?}]
     const out = [], add = (i, o) => out.push({ x: cx(i), y: ny[i], z: cz(i), ...o }); let k = 0;
     while (k < raw.length - 1) {
@@ -387,7 +388,8 @@ const World = (() => {
       if (gt && gt.k === raw[j]) add(raw[j], { gate: gt.end });
       else if (tiers && ny[raw[k]] - ny[raw[j]] > 1) add(raw[j], { drop: 1 });
       else if (walk[raw[j]]) { while (j < raw.length - 1 && walk[raw[j]]) j++; add(raw[j], { vault: 1 }); }
-      else { for (let q = min(raw.length - 1, k + 24); q > j; q--) if (clearLine(raw[k], raw[q], pen)) { j = q; break; } add(raw[j]); }
+      else { for (let q = min(raw.length - 1, k + 24); q > j; q--) if ((!onStep(raw[k]) || onStep(raw[q])) && clearLine(raw[k], raw[q], pen)) { j = q; break; } // step off a staircase at its end, not over the side
+      add(raw[j]); }
       k = j;
     } return out;
   }

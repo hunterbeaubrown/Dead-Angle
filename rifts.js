@@ -14,12 +14,6 @@ const Rifts = {
     if (k === 'hotel' || k === 'office') return { ...floors(k === 'hotel' ? ['hotel', 'library', 'hotel', 'hotel'] : ['office', 'office', 'lab', 'office'], { n: 2 }), kind: k };
     const f = { desert: ['ruin', 'camp'], snow: ['house', 'ruin'], garden: ['ruin', 'grove'] }[k], mid = pick(f), side = pick([[2, 1], [1, 2], [1, 0], [0, 1]]), is = (I, J, q) => I === q[0] && J === q[1]; return { n: 3, kind: k, field: 1, theme: k, sky: SKIES[k], fog: FOG[k], ground: GROUND[k], hills: k === 'desert' ? 7 : 4, at: (I, J) => is(I, J, side) ? mid : 'wild', flat: (I, J) => is(I, J, [1, 1]) || is(I, J, side), far: 340, shadow: 80 };
   },
-  // Which dreams leak into which
-  plan(m, li, L) {
-    if (L.own) return [];
-    const P = { ines: [['desert'], ['garden', 'snow']], marsh: [['hotel']], oskar: [['office'], ['desert']], juno: [['snow']], you: [['garden'], ['desert'], ['desert', 'garden', 'snow']] }[m]; if (P) return P[li] || [];
-    if (L.n > 5 || rnd() < .35) return []; return [pick(['desert', 'snow', 'garden', 'hotel'].filter(k => k !== L.theme && !(k === 'hotel' && !L.field)))];
-  },
   // ---------- placing ----------
   cells(z) { return [...World.cells.values()].filter(c => c.zone === z); },
   // A bare stretch of wall, as wide and as high as a door, with room in front of it
@@ -37,11 +31,11 @@ const Rifts = {
   },
   spot(z, avoid) {
     const L = z.L, ok = c => !avoid.some(q => hypot(q[0] - c.x - 12, q[2] - c.z - 12) < (L.n > 3 ? 14 : 1)); let cs = shuffle(this.cells(z)); if (z.id === 0) cs = [...cs.filter(c => ok(c) && c !== World.home0), ...cs.filter(c => !ok(c))];
-    if (L.field && z.id) cs = cs.filter(c => c.I === z.I + 1 && c.J === z.J + 1); if (L.field) { cs = cs.filter(c => L.flat(c.I - z.I, c.J - z.J) && !['tower', 'pad', 'maze'].includes(c.type)); for (const c of cs) { const s = this.open(c, z.id); if (s) return s; } return null; } cs = cs.filter(c => !['vault', 'void', 'courtyard', 'loft'].includes(c.type)).sort((a, b) => ['office', 'hotel', 'library', 'lab'].includes(b.type) - ['office', 'hotel', 'library', 'lab'].includes(a.type)).concat(cs); for (const c of cs) { const s = this.wall(c); if (s) return s; } return null;
+    if (L.field && z.id) cs = cs.filter(c => c.I === z.I + 1 && c.J === z.J + 1); if (L.field) { cs = cs.filter(c => (z.id || !c.wild && !c.rim && c.field) && L.flat(c.I - z.I, c.J - z.J) && !['tower', 'pad', 'maze'].includes(c.type)); for (const c of cs) { const s = this.open(c, z.id); if (s) return s; } return null; } cs = cs.filter(c => !['vault', 'void', 'courtyard', 'loft'].includes(c.type)).sort((a, b) => ['office', 'hotel', 'library', 'lab'].includes(b.type) - ['office', 'hotel', 'library', 'lab'].includes(a.type)).concat(cs); for (const c of cs) { const s = this.wall(c); if (s) return s; } return null;
   },
   end(z, s) { const M = xf(...s.p, s.yaw); return { z, c: s.c, p: s.p, yaw: s.yaw, M, X: M.slice(0, 3), Z: M.slice(6, 9), wall: s.wall }; },
   build(S, L) {
-    this.ends = []; this.list = []; this.told = {}; this.near0 = 0; if (!World.zones || L.own) return; World.beyond = P => { const E = this.facing(P); return E && { zone: E.f.z, cell: E.f.c }; }; World.home0 = L.home; const Z = World.zones, used = [center(L.home), ...(S.door ? [S.door.p] : [])];
+    this.ends = []; this.list = []; this.told = {}; this.near0 = 0; if (!World.zones) return; World.beyond = P => { const E = this.facing(P); return E && { zone: E.f.z, cell: E.f.c }; }; World.home0 = L.home; const Z = World.zones, used = [center(L.home), ...(S.door ? [S.door.p] : [])];
     const chain = Z.map((z, i) => [z, Z[i + 1]]).filter(q => q[1]); if (Z.length > 2) chain.push([Z[Z.length - 1], Z[0]]);
     for (const [a, b] of chain) { const s = this.spot(a, used), t = s && this.spot(b, used); if (!t) continue; used.push(center(s.c), t.p); this.hang(this.end(a, s), this.end(b, t)); }
     for (const z of Z.slice(1)) this.furnish(S, z);
@@ -77,12 +71,11 @@ const Rifts = {
     if (!this.ends.length) return; for (const r of this.list) { r.k = damp(r.k, r.want, r.want ? 4 : 9, dt); if (abs(r.k - r.want) < .004) r.k = r.want; if (r.want && min(V.dist(P.p, r.a.p), V.dist(P.p, r.b.p)) > 16 && !Game.foes().some(e => V.dist(e.p, r.a.p) < 3 || V.dist(e.p, r.b.p) < 3)) this.swing(r, 0); }
     if (!P.veh && !P.dead) { const E = this.through(P); if (E) this.passed(E, P); } else P.rp = null;
     const go = (l, k) => { for (const o of l) { const E = this.through(o); if (!E) continue; o[k] = this.dir(E, o[k]); if (o.near) o.near.clear(); } }; go(Game.grenades, 'v'); go(Game.thrown, 'v'); go(Game.charges.filter(c => !c.stuck), 'v'); go(Game.rockets, 'd'); if (World.ver !== this.ver) { this.ver = World.ver; if (World.gates) this.link(); }
-    const S = Story, near = this.ends.find(E => E.z === World.zone && V.dist(E.p, P.p) < 11); if (near && !this.told.see) { this.told.see = 1; S.radio('wren', pick(['That door is not on any plan I have. I do not think it belongs to this dream.', 'Stop. Is that a door? It was not there when they described this to me.'])); }
   },
   passed(E, P) {
     P.v = this.dir(E, P.v); P.yaw += this.turn(E); P.slip = [0, 0]; if (P.slideD) { const d = this.dir(E, [P.slideD[0], 0, P.slideD[1]]); P.slideD = [d[0], d[2]]; } const F = E.f, L = F.z.L, k = L.kind || 'main'; Game.fog = [...F.c.fog]; Snd.play('wraith', null, .35); Story.mood(L);
     for (const s of Game.squads) if (s.contact && s.time - s.lk.t < 3) { s.lk.p = [...P.p]; s.lk.v = [0, 0]; s.lk.t = s.time - .5; s.visAt = 0; s.visKey = ''; } // they saw you go
-    if (!this.told[k]) { this.told[k] = 1; const m = Story.m, t = { desert: m === 'marsh' ? '' : 'Hold on. Sand? That belongs to Tobias. He is asleep two beds over. You have walked out of one head and into another.', snow: m === 'oskar' ? '' : 'It just got very cold on my side of the glass. That is Oskar’s winter you are standing in. Please do not move anything.', garden: m === 'juno' ? '' : 'I can smell cut grass. That is Juno’s garden. The beds are too close together, I have always said so.', hotel: m === 'ines' ? '' : 'Carpet. Wallpaper. You are in the Meridian, and Ines does not know you are there. Wipe your boots.', office: 'An office. Nobody here dreams about an office. Whose is that?', main: 'And back again. As if it were nothing. I am writing this down.' }[k]; if (t) Story.radio('wren', t); }
+    this.told[k] = 1;
   },
   noise(p, r, loud) { for (const E of this.ends) if (E.r.k > .5) { const d = V.dist(p, E.p); if (d < r * .8) for (const s of Game.squads) s.hear(E.f.p, r - d, loud); } },
   // The way to somewhere in another dream: the next door that leads there
@@ -92,10 +85,9 @@ const Rifts = {
   marks() { const P = Player; return this.ends.filter(E => E.z === World.zone && !this.told[E.f.z.L.kind || 'main'] && V.dist(E.p, P.p) < 45).slice(0, 1).map(E => ({ p: V.add(E.p, [0, 2.75, 0]), n: 'A door that should not be here' })); },
   // ---------- what is over there ----------
   furnish(S, z) {
-    const c = (z.L.field ? World.cellAt(z.x0 + 36, z.z0 + 36) : this.cells(z)[0]), k = z.L.kind, cs = this.cells(z).filter(q => !z.L.field || q === c || z.L.flat(q.I - z.I, q.J - z.J)); const put = (kind, q, o) => { const a = Game.free(q, 200, 0); if (a) Game.putItem(kind, [a[0], a[2] + .05, a[1]], o || {}); };
-    const who = { desert: S.m === 'marsh' ? '' : 'danny', snow: 'coat', garden: 'hands', hotel: S.m === 'ines' ? '' : 'clara', office: 'night' }[k], d = this.ends.find(E => E.z === z); if (who) for (let t = 0; t < 60; t++) { const a = Game.free(c, 60, 0); if (!a) break; const p = [a[0], a[2], a[1]]; if (d && (V.dist(p, d.p) < 3.5 || V.dist(p, d.p) > 16) && t < 50) continue; const q = d ? d.p : center(c); Dream.npc(who, p, atan2(-(q[0] - p[0]), -(q[2] - p[2]))); break; }
-    for (const q of cs) { put('med', q); if (rnd() < .6) put('c4', q, { n: 2 }); if (rnd() < .6) put('nade', q); } put(pick(['shotgun', 'smg', ...blades.slice(1)]), c, {}); const l = World.loose[World.loose.length - 1]; if (l && l.item && GUNS[l.item.k] && !BLADES[l.item.k]) Object.assign(l.item, { ammo: GUNS[l.item.k].mag, res: GUNS[l.item.k].mag * 2 }); else if (l && l.item && BLADES[l.item.k]) Object.assign(l.item, { ammo: 1, res: 0 });
-    if (cs.length > 1) { const q = cs.find(q => !d || q !== d.c) || cs[1]; Game.band(freeAt(q, 0), crew(S.lv), 6); }
+    const c = (z.L.field ? World.cellAt(z.x0 + 36, z.z0 + 36) : this.cells(z)[0]), k = z.L.kind, cs = this.cells(z).filter(q => !z.L.field || q === c || z.L.flat(q.I - z.I, q.J - z.J)), put = (kind, q, o) => { const a = Game.free(q, 200, 0); if (a) Game.putItem(kind, [a[0], a[2] + .05, a[1]], o || {}); }, who = { desert: 'pilot', snow: 'keeper', garden: 'gardener', hotel: 'porter', office: 'porter' }[k], d = this.ends.find(E => E.z === z);
+    for (let t = 0; t < 60; t++) { const a = Game.free(c, 60, 0); if (!a) break; const p = [a[0], a[2], a[1]]; if (d && (V.dist(p, d.p) < 3.5 || V.dist(p, d.p) > 16) && t < 50) continue; const q = d ? d.p : center(c); z.who = Dream.npc(who, p, atan2(-(q[0] - p[0]), -(q[2] - p[2]))); break; }
+    for (const q of cs) { put('med', q); if (rnd() < .6) put('c4', q, { n: 2 }); if (rnd() < .6) put('nade', q); } const g = pick(['shotgun', 'smg', ...blades.slice(1)]); put(g, c, BLADES[g] ? { ammo: 1, res: 0 } : { ammo: GUNS[g].mag, res: GUNS[g].mag * 2 }); if (cs.length > 1) { const q = cs.find(q => !d || q !== d.c) || cs[1]; Game.band(freeAt(q, 0), crew(S.lv), 6); }
   },
   draw(E) {
     const r = E.r, b = (l, m, x, y, z, sx, sy, sz, c, q) => GFX.put(l, m, xfMul(E.M, xf(x, y, z)), [sx, sy, sz], c, q), W = { m: MAT.WOOD }, f = [.30, .17, .09], f2 = [.22, .12, .06], dp = E.wall ? .5 : .3, zc = E.wall ? -.25 : 0;
@@ -107,16 +99,3 @@ const Rifts = {
     }
   },
 };
-Object.assign(CAST, {
-  coat: { name: 'Somebody in a red coat', voice: { f: 1, pitch: 1, rate: .88 }, look: { id: 20, skin: [.58, .40, .31], hair: [.36, .34, .32], style: 'long', coat: [.50, .05, .05], long: 1, shirt: [.3, .3, .32], leg: [.1, .1, .12], scarf: [.62, .60, .55], old: 1 } },
-  hands: { name: 'Somebody with muddy hands', voice: { f: 1, pitch: 1.05, rate: .95 }, look: { id: 21, skin: [.56, .39, .28], hair: [.06, .055, .06], style: 'bun', coat: [.30, .34, .20], shirt: [.60, .52, .40], leg: [.16, .18, .26], apron: [.24, .17, .10] } },
-  night: { name: 'The night porter', voice: { pitch: .8, rate: .9 }, look: { id: 22, skin: [.30, .18, .11], hair: [.08, .07, .07], style: 'bald', coat: [.12, .13, .22], shirt: [.6, .6, .58], leg: [.08, .08, .12], cap: [.10, .11, .20], peak: 1, glasses: 1 } },
-});
-{ // visitors who turn up in somebody else's dream
-  const gift = t => () => { const P = Player; if (!Rifts.told[t]) { Rifts.told[t] = 1; P.kits = min(3, P.kits + 1); P.c4 = min(6, P.c4 + 2); Snd.play('heal'); Game.note('+1 health kit, +2 C4'); } }, dan = SCRIPT.danny, cla = SCRIPT.clara;
-  SCRIPT.danny = () => Story.m === 'marsh' ? dan() : ['a', { a: [['Huh. You came out of a door. There is nothing behind it, I walked all the way round.', 'This is the quiet end of Toby’s desert. Nothing crashes over here. I come when I want a break from the ridge.'], [['Does he know you come here?', 'b'], ['I should get back.', 'c']]], b: [['He does not dream this part. I think I do.', 'Which is a funny thing to say, for somebody who has been dead that long. Do not tell him that either.'], [['I should get back.', 'c']]], c: [['Take these, I only ever pack them out of habit. And shut the door after you. You are letting the carpet in.'], gift('g1')] }];
-  SCRIPT.clara = () => Story.m === 'ines' ? cla() : ['a', { a: [['Oh! You are not one of ours. We do get people in from other places, through the linen store mostly.', 'My sister runs the hotel. She thinks every room in it is accounted for.'], [['Is it?', 'b'], ['Just passing through.', 'c']]], b: [['There is always one more than you counted. That is how you know it is a dream. Or a hotel.'], [['Just passing through.', 'c']]], c: [['Then have something for the road. Lost property. Nobody ever comes back for it.'], gift('g2')] }];
-  SCRIPT.coat = () => { const d = Story.save.done.oskar; return ['a', { a: [d === 'give' ? ['You are the one who lit it again. Thank you. It is much easier to walk when you can see where you are going.'] : ['Sit down behind the rock with me if you like, it is out of the wind.', 'The lamp went out. It happens. Somebody will notice.'], [['Are you all right out here?', 'b'], ['There is a door behind me.', 'c']]], b: [['I am warm enough. People always ask me that first. Nobody asks whether the boy at the lamp was all right.', 'He was nineteen. He had been awake for two days.'], [['There is a door behind me.', 'c']]], c: [['I know. I have been looking at it for some time. I do not think it is for me.', 'Take what is in my pack. You are the one who is going somewhere.'], gift('g3')] }]; };
-  SCRIPT.hands = () => ['a', { a: [['Mind the bed! I have only just put that in.', '...You are not my daughter. Never mind. Hold this. No, do not hold it, look at the state of me.'], [['What are you planting?', 'b'], ['I am only passing through.', 'c']]], b: [['A plum. They take years. You have to be the kind of person who does not mind that.', 'She minds. She is nine. She wants it by Thursday.'], [['She waited.', 'd'], ['I am only passing through.', 'c']]], c: [['Everybody is, love. Pockets. There you are. Off you go.'], gift('g4')], d: [['Did she? Good. Then I do not have to hurry.', 'Here, for your trouble.'], gift('g4')] }];
-  SCRIPT.night = () => ['a', { a: [['Evening. Sign in, please. Or do not, the book is full of people who are not here.', 'Nobody dreams of this place. I think it is what is left over between the others.'], [['Who do you work for?', 'b'], ['Have you seen the way out?', 'c']]], b: [['Never met them. They have the last bed, I am told. They sleep a great deal.'], [['Have you seen the way out?', 'c']]], c: [['You came in by it. It is the only door here that goes anywhere.', 'Somebody left these at the desk for you. It was in your handwriting.'], gift('g5')] }];
-}

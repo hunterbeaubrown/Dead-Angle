@@ -10,11 +10,11 @@ window.re=async(...f)=>{for(const n of f.length?f:['models.js']){let s=await (aw
 window.faces=(F,o={})=>{const t=performance.now();GFX.defModel('h',Sculpt.build([People.head(F)]));const ids=['h','ey'];GFX.defModel('ey',People.eyes(F));for(const k of ['hair','beard']){const g=People[k](F);if(g){GFX.defModel(k,Sculpt.build([g]));ids.push(k)}}const ms=performance.now()-t;const I=[1,0,0,0,1,0,0,0,1,0,0,0],L=(o.yaws||[-.45,.9,2.6]).map((y,i)=>[ids,Array.from({length:20},()=>xfMul(xf((i-1)*.27,0,0),xfMul(xf(...People.HE,y),xfInv(xf(...People.HE))))),{}]);return [ms|0,stage(L,{at:[0,1.60,0],d:1.1,fov:.42,...o})]};
 'ok'
 
-window.fresh=async()=>{mission('marsh',0);Game.mode='play';Story.hang()};
+window.fresh=async()=>{mission('desert');Game.mode='play';Story.hang()};
 'ok'
 
 // soldiers on open ground, frozen in any pose: arena(); show([mk('rifle',{gun:1},yaw,x)],{at,d})
-window.arena=(m='marsh')=>{mission(m,0);Game.mode='play';Story.hang();let best=null;for(let i=0;i<900&&!best;i++){const x=rnd(30,World.SPAN-30),z=rnd(30,World.SPAN-30);let ok=1,y=World.floorAt(x,z,30);for(let a=0;a<8&&ok;a++)for(const r of [1.5,3,5]){const X=x+cos(a)*r,Z=z+sin(a)*r;if(World.walk[World.ci(X,Z,0)]||abs(World.floorAt(X,Z,30)-y)>.15)ok=0}if(ok)best=[x,y,z]}window.__spot=best;return best};
+window.arena=(m='desert')=>{mission(m);Game.mode='play';Story.hang();let best=null;for(let i=0;i<900&&!best;i++){const x=rnd(30,World.SPAN-30),z=rnd(30,World.SPAN-30);let ok=1,y=World.floorAt(x,z,30);for(let a=0;a<8&&ok;a++)for(const r of [1.5,3,5]){const X=x+cos(a)*r,Z=z+sin(a)*r;if(World.walk[World.ci(X,Z,0)]||abs(World.floorAt(X,Z,30)-y)>.15)ok=0}if(ok)best=[x,y,z]}window.__spot=best;return best};
 window.mk=(k,f={},yaw=0,x=0)=>{const b=window.__spot,S=new Squad([[b[0]+x,b[2]]],[k]),e=S.alive[0];e.p=[b[0]+x,b[1],b[2]];e.yaw=e.aimYaw=yaw;e.pitch=0;e.crouch=0;Object.assign(e,f);e.pose(0);return e};
 window.show=(es,o)=>{const b=window.__spot,r={x:b[0],z:b[2],p:b,draw(){es.forEach(e=>e.draw?e.draw():e())}};World.rigs.push(r);const s=stage([],o);World.rigs.splice(World.rigs.indexOf(r),1);return s};
 window.load=async()=>{for(let i=0;i<80&&!(window.Game||typeof Game!=='undefined');i++)await new Promise(r=>setTimeout(r,100));(0,eval)(await (await fetch('/tools/test.js?'+Math.random())).text())};

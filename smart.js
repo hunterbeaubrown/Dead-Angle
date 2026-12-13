@@ -23,7 +23,7 @@ const Smart = {
     if (!jam) for (const e of Game.foes()) { if (!this.can(e)) continue; const t = this.aim(e), d = V.sub(t, o), l = V.len(d), c = V.dot(d, f) / l, old = this.locks.find(x => x.e === e); if (l > s.range || c < cone - (old ? .02 : 0) || !(World.los(o, t) || World.los(o, e.J.he || t))) continue; if (old) old.see = 1; else q.push([e, c]); }
     q.sort((a, b) => b[1] - a[1]); for (const [e] of q) if (this.locks.length < s.total) this.locks.push({ e, t: 0, n: 0, gone: 0, see: 1 });
     let sum = this.locks.reduce((a, l) => a + l.n, 0); for (const l of this.locks) {
-      if (l.see) { l.gone = 0; if (l.n < s.stack && sum < s.total) { l.t += dt * (1 + .5 * P.ads) / (s.each * (l.n ? .8 : 1)); if (l.t >= 1) { l.t = 0; l.n++; sum++; Snd.play('tick', null, .5 + .12 * l.n); } } } else if ((l.gone += dt) > .45) l.lost = 1;
+      if (l.see) { l.gone = 0; if (l.n < s.stack && sum < s.total) { l.t += dt * (up('coil') ? 1.35 : 1) * (1 + .5 * P.ads) / (s.each * (l.n ? .8 : 1)); if (l.t >= 1) { l.t = 0; l.n++; sum++; Snd.play('tick', null, .5 + .12 * l.n); } } } else if ((l.gone += dt) > .45) l.lost = 1;
     } this.locks = this.locks.filter(l => !l.lost && this.can(l.e));
   },
   next(G) { const l = this.locks.filter(l => l.n > 0); if (!l.length) return null; const k = l[this.ix++ % l.length]; if (G.smart.stack > 1) { k.n--; k.t = 0; } return k.e; },

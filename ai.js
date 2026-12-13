@@ -171,6 +171,7 @@ class Squad {
     if (first || gap > 5) { this.contact = true; this.roleAt = 0; this.visAt = 0; this.say(e, 'contact', true); Game.onContact(); this.alive.forEach(a => a.drop()); }
   }
   hear(p, r, loud) { // a noise gives a rough position, not sight
+    if (up('quiet')) r *= .6;
     const room = World.cellAt(p[0], p[2]), e = this.alive.filter(a => V.dist(a.p, p) < r * (World.cellAt(a.p[0], a.p[2]) === room ? 1 : .55)).sort((a, b) => V.dist(a.p, p) - V.dist(b.p, p))[0]; if (!e) return;
     if (this.contact && this.time - this.lk.t < 3) return;
     const j = loud ? .8 : 1.6, q = [p[0] + rnd(-j, j), p[1], p[2] + rnd(-j, j)];
