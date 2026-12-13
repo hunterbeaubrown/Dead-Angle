@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dead Angle</title>
+<meta name="claude:search" content="Dead Angle is a first-person shooter about entering people's dreams. Story mode: a roofless night clinic, patients to talk to, and missions in deserts, snowfields, gardens, hotels and houses, with light puzzles, a helicopter and a buggy to drive. Endless mode: a shifting 3D building with stairs, lifts and hatches. The player leans, slides, slows time, blows walls, floors and ceilings apart with C4, and steals enemy guns, shields, cloaks and a walking mech suit while squads of masked soldiers flank, breach and flip furniture for cover. Rooms change when out of sight. Dark, cinematic look, similar to F.E.A.R.; keyboard and mouse.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#050607;color:#e9ece8;font:16px/1.5 Bahnschrift,"DIN Alternate","Roboto Condensed","Arial Narrow",sans-serif;color-scheme:dark}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.playing{cursor:none;user-select:none}
+#hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .3s}
+.playing #hud{opacity:1}
+#bars,#gun{transition:opacity .4s}.calm #bars,.calm #gun,.calm #depth{opacity:0}
+#bars{position:absolute;left:32px;bottom:30px;width:210px}
+#bars label{display:block;font-size:13px;color:#aeb6b3;margin-top:8px}
+.bar{height:6px;background:#0009;margin-top:2px}
+.bar i{display:block;height:100%;background:#e9ece8;transform-origin:left}
+#hp.low{background:#ff4a2e}#mt{background:#ff9d3c}
+#gun{position:absolute;left:266px;bottom:28px;display:flex;gap:14px;align-items:center;font-size:14px;line-height:1.35;color:#c6ccc8;text-shadow:0 1px 3px #000}#depth{position:absolute;right:30px;top:22px;font-size:17px;color:#c6ccc8;text-shadow:0 1px 3px #000}#area{position:absolute;left:0;right:0;top:15%;text-align:center;font-size:30px;text-shadow:0 2px 10px #000;opacity:0;transition:opacity .7s}#note{position:absolute;left:0;right:0;top:63%;text-align:center;font-size:15px;color:#ffc48a;text-shadow:0 1px 3px #000;opacity:0;transition:opacity .3s}
+#ammo{color:#e9ece8;font-size:54px;line-height:1;font-variant-numeric:tabular-nums}
+#cross{--g:8px;position:absolute;left:50%;top:50%}
+#cross i{position:absolute;background:#f2f5f1;width:2px;height:7px;margin:-3.5px -1px;box-shadow:0 0 2px #000}
+#cross i:nth-child(1){transform:translateY(calc(var(--g)*-1))}#cross i:nth-child(2){transform:translateY(var(--g))}
+#cross i:nth-child(3){transform:translateX(calc(var(--g)*-1)) rotate(90deg)}#cross i:nth-child(4){transform:translateX(var(--g)) rotate(90deg)}
+#mark{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;opacity:0;background:linear-gradient(45deg,#0000 47%,#fff 47% 53%,#0000 53%),linear-gradient(-45deg,#0000 47%,#fff 47% 53%,#0000 53%);-webkit-mask:radial-gradient(#0000 30%,#000 31%);mask:radial-gradient(#0000 30%,#000 31%)}
+#mark.hit{animation:mk .22s}#mark.kill{animation:mk .5s;filter:sepia(1) saturate(9) hue-rotate(-30deg);scale:1.4}
+@keyframes mk{from{opacity:1}to{opacity:0}}
+#dmg{position:absolute;left:50%;top:50%;width:0;height:0;opacity:0}
+#dmg::before{content:"";position:absolute;left:-60px;top:-170px;width:120px;height:26px;border-top:5px solid #ff4a2e;border-radius:50%}
+#subs{position:absolute;left:0;right:0;bottom:15%;text-align:center;font-size:19px;text-shadow:0 1px 3px #000,0 0 8px #000}
+#subs b{color:#ff9d3c;font-weight:400;margin-right:6px}
+#tip{position:absolute;left:0;right:0;top:58%;text-align:center;font-size:17px;text-shadow:0 1px 3px #000}
+#msg{position:absolute;left:0;right:0;top:24%;text-align:center;font-size:36px;line-height:1.2;text-shadow:0 2px 12px #000;opacity:0;transition:opacity .4s}
+#msg small{display:block;font-size:17px;color:#c6ccc8;margin-top:6px}
+#ai div{position:absolute;left:0;top:0;white-space:pre;text-align:center;font-size:13px;line-height:1.3;background:#000a;padding:3px 7px}
+kbd{font:inherit;font-size:14px;border:1px solid #fff8;border-radius:3px;padding:1px 7px;background:#0007;white-space:nowrap}
+#menu{position:fixed;inset:0;overflow:auto;background:linear-gradient(90deg,#040506f2 0,#040506d0 38%,#04050600 80%);display:flex;padding:32px clamp(20px,6vw,90px)}
+#menu[hidden]{display:none}
+#menu>div{margin:auto 0;width:min(430px,100%)}
+h1{font-size:clamp(44px,8vw,76px);line-height:.95;margin:0 0 14px;font-weight:700;letter-spacing:-.01em}
+#menu p{margin:0 0 20px;color:#c6ccc8;max-width:38ch}
+#full{background:#ffffff1f;color:#e9ece8;margin-left:10px;padding:12px 20px}#full:hover{background:#ffffff38}select{font:inherit;font-size:16px;background:#15181a;color:#e9ece8;border:1px solid #fff5;padding:6px 8px;min-height:36px}
+button{font:inherit;font-size:20px;background:#ff5a26;color:#120500;border:0;padding:12px 34px;min-height:48px;cursor:pointer}
+button:hover{background:#ff7a4c}button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:22px 0 14px;align-items:center}dd{margin:0;color:#dfe4e0}
+.set{display:flex;gap:24px;flex-wrap:wrap;font-size:15px;color:#c6ccc8}.set label{display:flex;gap:9px;align-items:center;min-height:44px}
+input{accent-color:#ff5a26}input[type=checkbox]{width:18px;height:18px}
+#fade{position:fixed;inset:0;background:#020304;opacity:0;pointer-events:none;transition:opacity .7s;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;font-size:40px;line-height:1.2;padding:24px}#fade div+div{font-size:18px;color:#aeb6b3;margin-top:10px;max-width:46ch;line-height:1.5}
+#talk{position:absolute;left:50%;bottom:7%;width:min(720px,92vw);transform:translateX(-50%);background:#05070ae0;padding:18px 24px 16px;font-size:20px;line-height:1.45;opacity:0;transition:opacity .2s}#talk.on{opacity:1}#talk h2{margin:0 0 4px;font-size:17px;font-weight:400;color:#ff9d3c}#talk p{margin:0}#talk ol{list-style:none;margin:12px 0 0;padding:0;font-size:18px}#talk li{padding:5px 10px;color:#c6ccc8}#talk li.at{background:#ffffff1c;color:#fff}#talk li kbd{margin-right:10px}#talk small{display:block;margin-top:10px;font-size:14px;color:#8d9693}
+#goal{position:absolute;right:30px;top:22px;width:min(300px,40vw);text-align:right;font-size:17px;line-height:1.4;text-shadow:0 1px 3px #000}#goal small{display:block;font-size:15px;color:#aeb6b3}#way div{position:absolute;left:0;top:0;text-align:center;font-size:14px;text-shadow:0 1px 3px #000;color:#ffd9a8;white-space:nowrap}#way div::before{content:"";display:block;width:11px;height:11px;margin:0 auto 3px;background:#ff9d3c;transform:rotate(45deg);box-shadow:0 0 6px #000}
+#lock{position:absolute;left:0;top:0;width:46px;height:46px;margin:-23px;border:2px solid #ff4a2e;opacity:0;clip-path:polygon(0 0,30% 0,30% 100%,70% 100%,70% 0,100% 0,100% 100%,0 100%)}
+.ghost{background:#ffffff1f;color:#e9ece8;margin-left:10px;padding:12px 20px}.ghost:hover{background:#ffffff38}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">
+  <div id="cross"><i></i><i></i><i></i><i></i></div><div id="mark"></div><div id="dmg"></div><div id="ai"></div>
+  <div id="msg"></div><div id="area"></div><div id="note"></div><div id="tip"></div><div id="depth"></div><div id="goal"></div><div id="way"></div><div id="lock"></div><div id="subs"></div><div id="talk"></div>
+  <div id="bars"><label><span id="hpl">Health</span><div class="bar"><i id="hp"></i></div></label><label>Slow time<div class="bar"><i id="mt"></i></div></label></div>
+  <div id="gun"><div id="ammo">15</div><div><div id="res"></div><div id="nades"></div><div id="gear"></div></div></div>
+</div>
+<div id="fade"><div></div><div></div></div>
+<div id="menu"><div>
+  <h1>Dead Angle</h1>
+  <p><b>Story:</b> people who cannot leave the same dream need you to go in and bring something out. <b>Endless:</b> a building that shifts behind your back, for as long as you last.</p>
+  <button id="go">Story</button><button id="endless" class="ghost">Endless</button><button id="quit" class="ghost" hidden>Main menu</button><button id="full">Fullscreen</button>
+  <dl>
+    <dt><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dt><dd>Move, <kbd>Shift</kbd> to sprint</dd>
+    <dt><kbd>Space</kbd></dt><dd>Jump</dd>
+    <dt><kbd>C</kbd></dt><dd>Crouch, or slide-kick while sprinting</dd>
+    <dt>Cover</dt><dd>Aim from behind it: you lean around a near edge or look over the top. <kbd>Z</kbd> <kbd>X</kbd> lean by hand</dd>
+    <dt><kbd>Q</kbd></dt><dd>Slow time</dd>
+    <dt><kbd>H</kbd></dt><dd>Use a health kit</dd>
+    <dt><kbd>T</kbd> <kbd>B</kbd></dt><dd>Stick a C4 charge, blow them all</dd>
+    <dt><kbd>G</kbd></dt><dd>Hold to aim a grenade, release to throw</dd>
+    <dt><kbd>4</kbd></dt><dd>Melee weapon: left swings, right blocks, <kbd>R</kbd> throws. Raise it just before a blow or a bullet lands to parry</dd>
+    <dt><kbd>V</kbd></dt><dd>Kick: opens thin walls, knocks shields aside</dd>
+    <dt><kbd>E</kbd></dt><dd>Talk, board, climb in, use, take, flip tables</dd>
+    <dt><kbd>3</kbd> <kbd>4</kbd></dt><dd>Stolen shield or cloak; in the walker, 3 raises its force field and 4 cloaks it</dd>
+    <dt>Ladders</dt><dd>Walk into one and look up or down</dd>
+    <dt>Helicopter</dt><dd>Mouse steers, <kbd>Space</kbd> climbs, <kbd>C</kbd> sinks, left fires, right sends a missile, <kbd>V</kbd> changes view</dd>
+    <dt>Buggy</dt><dd><kbd>Shift</kbd> boosts, <kbd>Space</kbd> slides, left and right fire</dd>
+    <dt>Mouse</dt><dd>Left fires, right aims, wheel swaps, <kbd>R</kbd> reloads</dd>
+    <dt><kbd>F</kbd></dt><dd>Flashlight (they notice it)</dd>
+    <dt><kbd>Tab</kbd></dt><dd>Show what the soldiers are planning</dd>
+  </dl>
+  <div class="set"><label>Difficulty <select id="diff"><option value="0">Relaxed</option><option value="1">Standard</option><option value="2">Brutal</option></select></label><label>Mouse speed <input id="sens" type="range" min=".3" max="2.5" step=".05"></label><label>Weapon sway <input id="sway" type="range" min="0" max="1.5" step=".05"></label><label><input id="gfx" type="checkbox"> Best graphics</label><label><input id="voice" type="checkbox"> <span>Voices (<span id="vq"></span>)</span></label><label><input id="peek" type="checkbox"> Peek around cover when aiming</label></div>
+</div></div>
+<script src="gfx.js"></script>
+<script src="guns.js"></script>
+<script src="areas.js"></script>
+<script src="places.js"></script>
+<script src="world.js"></script>
+<script src="bodies.js"></script>
+<script src="ai.js"></script>
+<script src="foes.js"></script>
+<script src="melee.js"></script>
+<script src="vehicles.js"></script>
+<script src="story.js"></script>
+<script src="rifts.js"></script>
+<script src="escher.js"></script>
+<script src="space.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

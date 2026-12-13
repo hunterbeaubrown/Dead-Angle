@@ -1,0 +1,5 @@
+.claude/worktrees/
+.claude/settings.local.json
+.env
+Thumbs.db
+desktop.ini
