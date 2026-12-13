@@ -43,8 +43,26 @@ const GFX = (() => {
     const tri = (a, b, c) => { let n = V.norm(V.cross(V.sub(b, a), V.sub(c, a))); const m = V.mul(V.add(V.add(a, b), c), 1 / 3); if (V.dot(n, m) < 0) { n = V.mul(n, -1);[b, c] = [c, b]; } for (const p of [a, b, c]) out.push(...p, ...n); };
     for (let j = 0; j < 2; j++) for (let i = 0; i < 8; i++) { const k = (i + 1) % 8; tri(P[j][i], P[j][k], P[j + 1][k]); tri(P[j][i], P[j + 1][k], P[j + 1][i]); } for (const j of [0, 2]) { const c = [.04, (j - 1) * .52, -.05]; for (let i = 0; i < 8; i++) tri(P[j][i], P[j][(i + 1) % 8], c); } return out;
   }
+  /* A saloon car in metres, nose to -Z: [painted body and roof, glass]. The body is drawn along its length with the wheel arches cut out of it;
+     the cabin is a stack of rounded outlines that lean in towards the roof. */
+  function carMesh() {
+    const out = [], glass = [], sm = (a, b, t) => { t = clamp((t - a) / (b - a)); return t * t * (3 - 2 * t); };
+    const sheet = (G, to) => { // a grid of points with smooth normals
+      const n = G.length, m = G[0].length, N = G.map((R, i) => R.map((p, j) => { const a = V.sub(G[min(n - 1, i + 1)][j], G[max(0, i - 1)][j]), b = V.sub(G[i][min(m - 1, j + 1)], G[i][max(0, j - 1)]); let k = V.cross(a, b); if (V.len(k) < 1e-6) k = [0, 1, 0]; k = V.norm(k); return V.dot(k, [p[0], (p[1] - .62) * 1.6, (p[2] - .1) * .22]) < 0 ? V.mul(k, -1) : k; }));
+      for (let i = 0; i < n - 1; i++) for (let j = 0; j < m - 1; j++) { const q = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j], [i + 1, j + 1], [i, j + 1]]; for (let t = 0; t < 6; t += 3) { let [a, b, c] = [q[t], q[t + 1], q[t + 2]]; const P = ([u, v]) => G[u][v]; if (V.dot(V.cross(V.sub(P(b), P(a)), V.sub(P(c), P(a))), N[a[0]][a[1]]) < 0) [b, c] = [c, b]; for (const [u, v] of [a, b, c]) to.push(...G[u][v], ...N[u][v]); } }
+    };
+    const W = [-1.32, 1.32], R = .385, zs = [-2.14, -2.11, -2.03, -1.9, -1.8, -.8, -.5, -.1, .3, .7, 1.84, 1.95, 2.05, 2.11, 2.14]; for (const w of W) { zs.push(w - R - .001, w + R + .001); for (let i = 0; i <= 10; i++) zs.push(w + R * sin((i / 10 - .5) * PI)); } zs.sort((a, b) => a - b);
+    const top = z => z < -.9 ? .64 + .13 * sm(-2.14, -1.95, z) + .155 * sm(-2.0, -.9, z) : z < 1.4 ? .925 + .015 * sm(0, 1.4, z) : .94 - .03 * sm(1.4, 2.05, z) - .13 * sm(2.03, 2.14, z), half = z => .90 - .16 * (1 - sm(-2.14, -1.75, z)) - .04 * (1 - sm(-1.9, -.6, z)) - .11 * sm(1.8, 2.14, z);
+    for (const s of [1, -1]) sheet(zs.map(z => { const h = half(z), t = top(z); let y = .22 + .10 * (1 - sm(-2.14, -2, z)) + .10 * sm(2, 2.14, z); for (const w of W) if (abs(z - w) < R) y = max(y, .33 + sqrt(R * R - (z - w) ** 2)); const a = max(.46, y + .02), b = max(.64, a + .02); return [[h * .82, y], [h * .972, y + .012], [h * .995, a], [h, b], [h * .985, lerp(b, t, .55)], [h * .93, t - .025], [h * .84, t - .002], [h * .5, t + .018], [0, t + .024]].map(([x, v]) => [x * s, v, z]); }), out);
+    for (const e of [-1, 1]) { const z = 2.14 * e, h = half(z), t = top(z), P = [[-h * .82, .32], [h * .82, .32], [h, .5], [h, .6], [h * .9, t], [-h * .9, t], [-h, .6], [-h, .5]]; for (let i = 1; i < 7; i++) for (const k of e < 0 ? [0, i + 1, i] : [0, i, i + 1]) out.push(P[k][0], P[k][1], z, 0, 0, e); }
+    const K = 48, ring = (t, o = 0) => { const f = lerp(-1.02, -.30, t), b = lerp(1.56, .82, t), h = lerp(.835, .60, t) + .03 * sin(t * PI) + o, y = lerp(.90, 1.375, t), L = []; for (let i = 0; i <= K; i++) { const a = i / K * 2 * PI, c = cos(a), s = sin(a), p = 2 / 7, x = Math.sign(c) * abs(c) ** p, z = Math.sign(s) * abs(s) ** p; L.push([x * h, y, (f + b) / 2 + z * ((b - f) / 2 + o) + (z < 0 ? -.07 : .05) * (1 - x * x) * abs(z)]); } return L; };
+    const T = [0, .2, .4, .6, .8, .95]; sheet(T.map(t => ring(t)), glass);
+    const part = (a, b) => sheet(T.concat(1).map(t => ring(t, .008).slice(a, b + 1)), out), q = K / 8; for (const k of [1, 3]) { part(q * k - 1, q * k + 2 - (k === 3 ? 1 : 0)); } for (const k of [5, 7]) part(q * k - 1, q * k + 1); for (const k of [0, K / 2]) { const R2 = T.concat(1).map(t => { const L = ring(t, .007), p = k ? [L[k - 1], L[k], L[k + 1]] : [L[K - 1], L[0], L[1]], m = p[1]; return [[m[0], m[1], m[2] - .05], [m[0], m[1], m[2] + .05]]; }); sheet(R2, out); }
+    const crown = (k, y) => ring(1).map(p => [p[0] * k, y, .26 + (p[2] - .26) * k]); sheet([ring(.9, .010), ring(.97, .006), crown(.985, 1.392), crown(.93, 1.408), crown(.7, 1.425), crown(.35, 1.434), crown(.001, 1.436)], out);
+    return [out, glass];
+  }
   const ballGrid = [-1, -.66, -.33, 0, .33, .66, 1].map(u => Math.tan(u * PI / 4));
-  const meshes = [cubeMesh([-1, 1], 0), cylMesh(12), cubeMesh(ballGrid, 2), cubeMesh([-1, -.82, -.5, 0, .5, .82, 1], 6), shardMesh()];
+  const meshes = [cubeMesh([-1, 1], 0), cylMesh(12), cubeMesh(ballGrid, 2), cubeMesh([-1, -.82, -.5, 0, .5, .82, 1], 6), shardMesh(), ...carMesh()];
 
   // --- instance batches ---
   const STR = 20, vbs = meshes.map(data => { const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW); return vb; });
@@ -248,6 +266,7 @@ void main(){
  else if(m==25){ c*=.9+.16*fb(uv*40.); c=mix(c,c*vec3(1.1,.75,.7),.25*fb(uv*9.)); rough=.55; spec=.035; }
  else if(m==26){ vec2 w=wp.xz; vec3 k=vec3(ns(w*1.3+time*.5)-.5+(ns(w*4.1-time*.8)-.5)*.5,0.,ns(w.yx*1.4-time*.45)-.5+(ns(w.yx*4.4+time*.7)-.5)*.5); N=normalize(N+k*.12); rough=.04; spec=.5; }
  else if(m==11){ vec2 q=lp.xy+.5; float l=step(.35,h(vec2(floor(q.y*14.),floor(q.x*9.+h(vec2(floor(q.y*14.),2.))*5.)))); c*=an.z>.5?.25+.9*l*step(.08,q.x)*step(q.x,.92)+.1*sin(wp.y*700.+time*9.):.02; }
+ else if(m==38){ c*=.78; float gl=step(max(c.r,max(c.g,c.b)),.018); rough=mix(.20,.07,gl); spec=mix(.06,.16,gl); float dirt=smoothstep(.62,.2,lp.y)*(.35+.65*fb(P.zy*3.)); c=mix(c,vec3(.055,.048,.04),dirt*.75); rough=mix(rough,.8,dirt); }
  else if(m==37){ rough=.8; c*=.7+.5*fb(uv*.6+vc.rg*90.); c*=1.-.35*smoothstep(.5,.85,fb(vec2(uv.x*1.5,uv.y*.14))); if(aw.y<.5){ vec2 sh=fract(floor(vc.rg*400.+.5)*.47925), g=vec2(sh.x>.5?2.2:1.7,3.6), u=uv/g, id=floor(u), f=(fract(u)-vec2(.5,.52))*g, fw=fwidth(uv)+.004; vec2 hw=sh.y>.6?vec2(g.x*.5-.12,1.05):vec2(g.x*.27,.95); vec2 k=smoothstep(hw+fw,hw-fw,abs(f)); float w=k.x*k.y; vec2 fr2=smoothstep(hw-.07-fw,hw-.07+fw,abs(f)); float bar=max(max(fr2.x,fr2.y),smoothstep(.04+fw.x,.03,abs(f.x))*step(sh.y,.6)); float r1=h2(id+floor(vc.rg*400.+.5)+(ax2?31.:0.)), r2=h2(id*1.7+9.+floor(vc.gb*400.+.5)), r3=h2(vec2(floor(id.x*.25),id.y)+51.+floor(vc.rb*400.+.5)); float on=step(r1,vc.a)+step(r3,vc.a*.35); on=min(on,1.);
    vec3 tint=r2<.62?vec3(1.,.66,.34):r2<.86?vec3(.85,.90,1.):r2<.95?vec3(.45,.70,1.):vec3(1.,.40,.30); float blind=step(f.y/hw.y,1.-2.*fract(r2*7.3)*step(.5,fract(r2*13.1))); float inr=(.45+.55*fract(r1*91.))*(.55+.45*smoothstep(-1.2,.9,f.y))*(.35+.65*blind)*(.75+.5*ns(f*2.5+id*7.)); win=tint*on*inr*w*(1.-bar*.9)*1.15; c=mix(c,mix(vec3(.012,.015,.02),vec3(.05),bar),w); c*=1.-.35*smoothstep(1.5,1.65,f.y)*(1.-w); rough=mix(.8,.12,w); spec=mix(.03,.12,w); } }
  else if(tl<0){ c*=.86+.2*fb(uv*11.); rough=.5; spec=.06; }

@@ -45,6 +45,6 @@ const perspective = (fov, asp, n, f) => { const t = 1 / Math.tan(fov / 2); retur
 const viewFrom = m => [m[0], m[3], m[6], 0, m[1], m[4], m[7], 0, m[2], m[5], m[8], 0, -(m[0] * m[9] + m[1] * m[10] + m[2] * m[11]), -(m[3] * m[9] + m[4] * m[10] + m[5] * m[11]), -(m[6] * m[9] + m[7] * m[10] + m[8] * m[11]), 1];
 
 // ---------- materials & layers ----------
-const MAT = { PAINT: 0, WALL: 1, CARPET: 2, CEIL: 3, WOOD: 4, METAL: 5, CLOTH: 6, FABRIC: 7, SOFT: 8, GLASS: 9, TILE: 10, SCREEN: 11, BRICK: 12, CONC: 13, ASPH: 14, LED: 15, LAMP: 16, CHUNK: 17, SAND: 18, SNOW: 19, ROCK: 20, GRASS: 21, PAPER: 22, PARQ: 23, BLOCK: 24, SKIN: 25, WATER: 26, FIELD: 27, RIFT: 28, CAMO: 29, GUN: 30, POLY: 31, LEATHER: 32, HAIR: 33, EYE: 34, WEB: 35, GLOW: 36, WIN: 37 };
-const BOX = 0, CYL = 1, BALL = 2, RBOX = 3, SHARD = 4;
+const MAT = { PAINT: 0, WALL: 1, CARPET: 2, CEIL: 3, WOOD: 4, METAL: 5, CLOTH: 6, FABRIC: 7, SOFT: 8, GLASS: 9, TILE: 10, SCREEN: 11, BRICK: 12, CONC: 13, ASPH: 14, LED: 15, LAMP: 16, CHUNK: 17, SAND: 18, SNOW: 19, ROCK: 20, GRASS: 21, PAPER: 22, PARQ: 23, BLOCK: 24, SKIN: 25, WATER: 26, FIELD: 27, RIFT: 28, CAMO: 29, GUN: 30, POLY: 31, LEATHER: 32, HAIR: 33, EYE: 34, WEB: 35, GLOW: 36, WIN: 37, CAR: 38 };
+const BOX = 0, CYL = 1, BALL = 2, RBOX = 3, SHARD = 4, CARB = 5, CARG = 6;
 const SOLID = 0, NOCAST = 1, BLEND = 2, VIEW = 3;
