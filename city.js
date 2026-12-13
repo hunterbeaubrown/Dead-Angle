@@ -2,7 +2,7 @@
 /* city.js — streets at night, in the rain: tower blocks, shops, flats with a way to the roof, squares, yards, and the things that fill them.
    Every city cell is one block with half a street around it, so a grid of them makes its own streets. */
 
-THEMES.city = { wall: WALLS.conc([.24, .25, .27]), stuff: 'concrete', floor: { mat: MAT.CONC, col: [.22, .22, .23] }, rock: { mat: MAT.CONC, col: [.22, .22, .23] }, plants: [['tree', .5, 4, .5], ['planter', 2, .85, .7]], rocks: 0, cloth: [.10, .12, .16], flakes: 3 };
+THEMES.city = { wall: WALLS.conc([.24, .25, .27]), stuff: 'concrete', floor: { mat: MAT.CONC, col: [.22, .22, .23] }, rock: { mat: MAT.ROCK, col: [.26, .24, .24] }, plants: [['tree', .5, 4, .5], ['planter', 2, .85, .7]], rocks: 0, cloth: [.10, .12, .16], flakes: 3 };
 GROUND.city = { mat: MAT.ASPH, col: [.085, .088, .095] };
 SKIES.city = { zen: [.010, .013, .026], hor: [.085, .058, .060], gnd: [.02, .02, .025], dir: [.32, .86, .30], sun: [.02, .02, .03], sun2: [.125, .150, .22], amb: [.06, .072, .11], clouds: .9 };
 SKIES.limbo = { zen: [.10, .09, .13], hor: [.62, .44, .36], gnd: [.22, .18, .17], dir: [-.66, .30, -.5], sun: [1.1, .62, .36], sun2: [.95, .62, .42], amb: [.15, .14, .20], clouds: .85, stars: .15, moon: .30, moonAt: [.6, .34, .55] };
@@ -16,7 +16,7 @@ const City = {
   mass(c, x0, z0, x1, z1, y0, y1, o = {}) {
     const col = o.col || pick(FRONTS), w = x1 - x0, d = z1 - z0, x = (x0 + x1) / 2, z = (z0 + z1) / 2, lit = o.lit === undefined ? rnd(.12, .34) : o.lit, sand = o.old; const s = { x0, x1, z0, z1, y0: y0 > 1 ? y0 : -3, y1, tower: 1 }; (o.into || c.rocks).push(s); if (y0 > 2) (c.dry = c.dry || []).push(s);
     s.look = () => {
-      GFX.put(SOLID, BOX, xf(x, (y0 + y1) / 2, z), [w, y1 - y0, d], col, { m: MAT.WIN, e: lit }); const m = { m: MAT.CONC }, T = V.mul(col, 1.5); GFX.put(SOLID, BOX, xf(x, y1 + .25, z), [w + .5, .7, d + .5], T, m); if (y0 < 1) GFX.put(SOLID, BOX, xf(x, 3.75, z), [w + .7, .35, d + .7], T, m); else GFX.put(SOLID, BOX, xf(x, y0 + .1, z), [w + .3, .5, d + .3], T, m);
+      GFX.put(SOLID, BOX, xf(x, (y0 + y1) / 2, z), [w, y1 - y0, d], col, { m: o.blind ? MAT.CONC : MAT.WIN, e: o.blind ? 0 : lit }); const m = { m: MAT.CONC }, T = V.mul(col, 1.5); GFX.put(SOLID, BOX, xf(x, y1 + .25, z), [w + .5, .7, d + .5], T, m); if (y0 < 1) GFX.put(SOLID, BOX, xf(x, 3.75, z), [w + .7, .35, d + .7], T, m); else GFX.put(SOLID, BOX, xf(x, y0 + .1, z), [w + .3, .5, d + .3], T, m);
       for (let y = y0 + 14.4; y < y1 - 6; y += 14.4) GFX.put(SOLID, BOX, xf(x, floor(y / 3.6) * 3.6, z), [w + .25, .3, d + .25], T, m); if (!sand && y1 > 20) { const r = n => h01(x * 3.1 + z * 7.7 + n); GFX.put(SOLID, BOX, xf(x + w * (r(1) - .5) * .4, y1 + 1.6, z), [w * .3, 2.6, d * .3], T, m); GFX.put(SOLID, CYL, xf(x - w * .28, y1 + 1.9, z + d * .25 * (r(2) - .5)), [2.2, 2.6, 2.2], [.20, .13, .09], { m: MAT.WOOD }); if (y1 > 38) { GFX.put(NOCAST, CYL, xf(x, y1 + 7, z), [.14, 12, .14], [.15, .15, .16], { m: MAT.METAL }); GFX.put(NOCAST, BALL, xf(x, y1 + 13, z), [.5, .5, .5], [1, .08, .05], { e: 4, m: MAT.LED }); } }
     }; return s;
   },
@@ -116,5 +116,5 @@ function district(n, want, o = {}) {
 }
 // What stands on top of a big building: worked out once the level is there
 function crown(L, o = {}) {
-  const H = L.hall; if (!H) return; for (let j = 0; j < H.h; j++) for (let i = 0; i < H.w; i++) { const c = World.cellAt((H.I + i) * C + 12, (H.J + j) * C + 12); if (!c) continue; const y0 = 8.5, r = { x: c.x + 12, z: c.z + 12, p: [c.x + 12, 0, c.z + 12], solids: [], crown: 1 }, inner = H.w > 1 && H.h > 1 ? 0 : 0, t = o.h ? o.h(i, j) : 30; City.mass(c, c.x - (i ? 0 : .3), c.z - (j ? 0 : .3), c.x + C + (i === H.w - 1 ? .3 : 0), c.z + C + (j === H.h - 1 ? .3 : 0), y0, y0 + t, { ...o, into: r.solids }); r.fixed = () => r.solids[0].look(); World.addRig(r, c); c.redraw = 1; }
+  const H = L.hall; if (!H) return; for (let j = 0; j < H.h; j++) for (let i = 0; i < H.w; i++) { const c = World.cellAt((H.I + i) * C + 12, (H.J + j) * C + 12); if (!c) continue; const y0 = 8.5, r = { x: c.x + 12, z: c.z + 12, p: [c.x + 12, 0, c.z + 12], solids: [], crown: 1 }, inner = H.w > 1 && H.h > 1 ? 0 : 0, t = typeof o.h === 'function' ? o.h(i, j) : o.h || 30; City.mass(c, c.x - (i ? 0 : .3), c.z - (j ? 0 : .3), c.x + C + (i === H.w - 1 ? .3 : 0), c.z + C + (j === H.h - 1 ? .3 : 0), y0, y0 + t, { ...o, into: r.solids }); r.fixed = () => r.solids[0].look(); World.addRig(r, c); c.redraw = 1; }
 }

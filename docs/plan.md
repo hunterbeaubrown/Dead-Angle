@@ -43,8 +43,8 @@ Space (space.js) and Escher (escher.js): move to shelf/ folder, not loaded; keep
 
 ## Progress
 - [x] gfx.js: skinned model path (`GFX.defModel(id, lods)`, `GFX.model(layer, ids, bones, o)`, `GFX.dropModel`), new materials CAMO GUN POLY LEATHER HAIR EYE WEB GLOW, softer skin light. Nothing in the game uses it yet.
-- [ ] NEXT: models.js. SDF prims (capsule, ellipsoid, rounded box, loft along an axis with superellipse sections), smooth unions and cuts, block-pruned surface nets, normals from the gradient, weights from bone segments, 4 lods. Then characters (replace Soldier.draw in ai.js and person() in story.js), first-person arms and guns (guns.js).
-- [ ] Then: smart weapons, controller, city cells and big maps, heist.js, shelve space.js/escher.js, bot tests, CLAUDE.md.
+- [x] models.js, guns, smart weapons, controller, city and big maps, heist.js, menus, map screen, shelf/, bot tests of every mission from both sides.
+- [ ] Waiting for the owner to play it. Merge into main only when they want to keep it.
 
 ## Head sculpt sizes (metres, origin between the ears, -Z front)
 Cranium ellipsoid (0,.035,.008) r(.076,.082,.096). Eyes (+-.032,0,-.075) r .0122, lids r .0138. Brow y .017 z -.085. Nose tip (0,-.036,-.1085) r .0105,
