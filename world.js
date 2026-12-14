@@ -580,7 +580,7 @@ const World = (() => {
 
   // ---------- drawing ----------
   const raw9 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
-  function drawPanel(p, skins, layer) { // skins: [[fraction from, to, style]] through the thickness, so each side can be painted differently
+  function drawPanel(p, skins, layer) { if (p.hide) return; // skins: [[fraction from, to, style]] through the thickness, so each side can be painted differently
     const thinX = p.nx === 1 && p.sx < .45 && p.nz > 1, thinZ = p.nz === 1 && p.sz < .45 && p.nx > 1, half = p.S.hp * .5;
     for (const r of merge(p, i => p.hp[i] <= 0 ? 0 : p.hp[i] <= half ? 2 : 1)) for (const [a, b, st] of p.deck ? [[0, .4, p.bot || p.style], [.4, 1, p.style]] : skins) {
       if (p.deck) { const y0 = lerp(r[1], r[4], a), y1 = lerp(r[1], r[4], b); GFX.put(layer, BOX, [...raw9, (r[0] + r[3]) / 2, (y0 + y1) / 2, (r[2] + r[5]) / 2], [r[3] - r[0], y1 - y0, r[5] - r[2]], r[6] === 2 ? V.mix(V.mul(st.col, .5), p.S.raw, .4) : st.col, { m: st.mat }); continue; }

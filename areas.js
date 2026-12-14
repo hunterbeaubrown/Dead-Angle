@@ -53,7 +53,7 @@ function builder(c, tools) {
         if (al) { P(x0, z0, x1, z0 + .1, 0, 2.5); P(x0, z1 - .1, x1, z1, 0, 2.5); P(x0, z0 + .1, x0 + .1, z1 - .1, 0, 2.5, !s && (e || both) ? gap : 0); P(x1 - .1, z0 + .1, x1, z1 - .1, 0, 2.5, !s && (!e || both) ? gap : 0); } else { P(x0, z0, x0 + .1, z1, 0, 2.5); P(x1 - .1, z0, x1, z1, 0, 2.5); P(x0 + .1, z0, x1 - .1, z0 + .1, 0, 2.5, !s && (e || both) ? gap : 0); P(x0 + .1, z1 - .1, x1 - .1, z1, 0, 2.5, !s && (!e || both) ? gap : 0); } P(x0, z0, x1, z1, 2.5, 2.6);
       } const W2 = [[x - w / 2, z - d / 2, x + w / 2, z - d / 2 + .1], [x - w / 2, z + d / 2 - .1, x + w / 2, z + d / 2], [x - w / 2, z - d / 2, x - w / 2 + .1, z + d / 2], [x + w / 2 - .1, z - d / 2, x + w / 2, z + d / 2]]; for (const a of W2) blocks.push(rect(...a)); return true;
     },
-    roof(x0, z0, x1, z1, y, o = {}) { const q = rect(x0, z0, x1, z1); tools.panel(c.st, q[0], y, q[1], q[2], y + (o.th || .2), q[3], { stuff: o.stuff || 'wood', style: o.style }); },
+    roof(x0, z0, x1, z1, y, o = {}) { const q = rect(x0, z0, x1, z1); return tools.panel(c.st, q[0], y, q[1], q[2], y + (o.th || .2), q[3], { stuff: o.stuff || 'wood', style: o.style }); },
     prop(k, x, z, w, h, d, o = {}) {
       const q = rect(x - w / 2, z - d / 2, x + w / 2, z + d / 2); if (q[0] < c.x + .2 || q[1] < c.z + .2 || q[2] > c.x + C - .2 || q[3] > c.z + C - .2 || hits(q, blocks) || (!o.force && hits(q, clear))) return null;
       blocks.push(q); const p = { k, x: (q[0] + q[2]) / 2, z: (q[1] + q[3]) / 2, w: q[2] - q[0], d: q[3] - q[1], h, y: yb, lw: w, ld: d, yaw: -r * PI / 2 + (flip ? PI : 0) + (o.yaw || 0), seed: rnd(1000), cell: c, col: o.col }; c.props.push(p);
