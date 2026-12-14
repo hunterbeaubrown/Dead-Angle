@@ -181,7 +181,7 @@ const Story = {
   // ---- dying: back to the last quiet moment, with the world as it is ----
   mark() { const P = Player; if (P.dead || P.veh || P.mech || !P.p || Space.on) return; this.cp = { p: [...P.p], yaw: P.yaw, kit: this.pack() }; },
   retry() {
-    Game.msg('', 0); const c = this.cp; if (Space.on) { if (!Space.gate) Space.home('Back in your own hangar'); return; } if (!c || this.M.stages) { this.layer(); return; } const P = Player; Game.talk = null; Game.bullets.length = 0; Game.grenades.length = 0; P.reset(c.p[0], c.p[2], c.yaw); P.p[1] = c.p[1]; this.equip({ ...c.kit, kits: max(1, c.kit.kits) }); P.grace = 2.5; World.cell = null; World.follow(P, 0, true); if (World.cell) Game.fog = [...World.cell.fog];
+    Game.msg('', 0); const c = this.cp; if (Space.on) { Space.down(); return; } if (!c || this.M.stages) { this.layer(); return; } const P = Player; Game.talk = null; Game.bullets.length = 0; Game.grenades.length = 0; P.reset(c.p[0], c.p[2], c.yaw); P.p[1] = c.p[1]; this.equip({ ...c.kit, kits: max(1, c.kit.kits) }); P.grace = 2.5; World.cell = null; World.follow(P, 0, true); if (World.cell) Game.fog = [...World.cell.fog];
     for (const s of Game.squads) { s.contact = false; s.lk.t = -99; for (const e of s.alive) if (!e.air && V.dist(e.p, c.p) < 15) { const a = atan2(e.p[2] - c.p[2], e.p[0] - c.p[0]), k = World.nearestFree(c.p[0] + cos(a) * 24, c.p[2] + sin(a) * 24, e.p[1]); e.p = [World.cx(k), World.cy(k), World.cz(k)]; e.plan = []; } } Snd.play('dream', null, 1); this.drawn = '';
   },
   deeper() { // this floor is done: on to the next, with what you are carrying
