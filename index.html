@@ -82,12 +82,13 @@ input{accent-color:#ff5a26}input[type=checkbox]{width:18px;height:18px}
 <div id="menu" data-nav><div>
   <section class="page" id="p-main">
     <h1>Dead Angle</h1>
-    <p id="lead">Four dreams, one inside the other, and something locked away at the bottom.</p><p id="where"></p>
+    <p id="lead">Four dreams, one inside the other, and a war on the far side of the doors.</p><p id="where"></p>
     <div class="col"><button id="cont" autofocus hidden>Continue</button><button id="go" autofocus>Play</button><button id="mapb" class="ghost" hidden>Map and side jobs</button><button id="mis" class="ghost" data-go="missions" hidden>Missions</button><button id="btl" class="ghost" data-go="battles">Battles</button><button id="endless" class="ghost">Endless</button><button class="ghost" data-go="perks">Perks</button><button class="ghost" data-go="opts">Options</button><button class="ghost" data-go="ctl">Controls</button><button id="full" class="ghost">Fullscreen</button><button id="quit" class="ghost" hidden>Main menu</button></div>
   </section>
   <section class="page" id="p-role" hidden>
     <h2>Whose side are you on?</h2>
-    <div class="col"><button class="job" data-role="crew" autofocus><b>The crew</b><small>You are Rook. You know it is a dream, because you broke in. Four floors down, there is something a client wants.</small></button><button class="job" data-role="mark"><b>The dreamer</b><small>You are Adrian Vale. It is an ordinary night, except that armed people keep coming, and your assistant has an answer for everything.</small></button><button class="ghost" data-go="main" data-back>Back</button></div>
+    <p id="rolep"></p>
+    <div class="col"><button class="job" data-role="crew" autofocus><b>The crew</b><small>You are Rook. You know it is a dream, because you broke in. Four floors down, there is something a client wants.</small></button><button class="job" data-role="mark"><b>The dreamer</b><small>You are Adrian Vale. It is an ordinary night, except that armed people keep coming, and your assistant has an answer for everything.</small></button><button class="ghost" id="part">Skip to Part Two</button><button class="ghost" data-go="main" data-back>Back</button></div>
     <p class="fine">The same places, told from two sides. Starting again replaces the story you have saved.</p>
   </section>
   <section class="page" id="p-missions" hidden><h2>Missions</h2><p id="misrole"></p><div class="col" id="mislist"></div><div class="col"><button class="ghost" data-go="main" data-back>Back</button></div></section>
@@ -127,6 +128,8 @@ input{accent-color:#ff5a26}input[type=checkbox]{width:18px;height:18px}
 <script src="heist.js"></script>
 <script src="battles.js"></script>
 <script src="space.js"></script>
+<script src="colossus.js"></script>
+<script src="second.js"></script>
 <script src="pad.js"></script>
 <script src="menu.js"></script>
 <script src="game.js"></script>

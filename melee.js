@@ -41,7 +41,7 @@ const Melee = {
     if (any) { Game.shake(.06 + G.w * .05); World.kickLoose(V.add(P.p, f, .9), 1, 3); }
   },
   hitFoe(P, e, s) {
-    const G = P.G, f = P.B ? P.look() : dirOf(P.yaw), at = V.add(e.J.ne, f, -.18); if (e.stick) { Fx.chips(at, V.mul(f, -1), e.col || [.35, .3, .22], 8, .06, 4); Snd.play('thump', at, 1.2); e.hurt(G.dmg, f, 'body', 3); Game.mark(e.dead); P.jolt = .6; return; } const know = e.S.contact && e.aware > .3, front = V.dot(f, dirOf(e.yaw)) < -.35, dir = V.norm([f[0] - cos(P.yaw) * .5 * s.side, .25, f[2] + sin(P.yaw) * .5 * s.side]);
+    const G = perk('blade') ? { ...P.G, dmg: P.G.dmg * 1.5 } : P.G, f = P.B ? P.look() : dirOf(P.yaw), at = V.add(e.J.ne, f, -.18); if (e.stick) { Fx.chips(at, V.mul(f, -1), e.col || [.35, .3, .22], 8, .06, 4); Snd.play('thump', at, 1.2); e.hurt(G.dmg, f, 'body', 3); Game.mark(e.dead); P.jolt = .6; return; } const know = e.S.contact && e.aware > .3, front = V.dot(f, dirOf(e.yaw)) < -.35, dir = V.norm([f[0] - cos(P.yaw) * .5 * s.side, .25, f[2] + sin(P.yaw) * .5 * s.side]);
     if (e.mech) { Fx.sparks(at, V.mul(f, -1), 14, 5); Snd.play('clang', at, 1); e.hurt(G.dmg * .9, f, front ? 'armor' : 'vent'); P.jolt = 1; Game.mark(e.dead); return; }
     if (e.shield > 0 && front && !(e.stag > .4)) { e.shield -= G.dmg * .7; e.stag = s.run || G.w > 2 ? 1.3 : .4; if (e.shield <= 0) e.shatter(); Melee.clash(at, f); P.jolt = 1; return; }
     if (know && front && !(e.stun > 0) && !s.run && e.canBlock && e.canBlock()) { // turned aside

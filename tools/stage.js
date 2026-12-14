@@ -50,3 +50,8 @@ window.hold=async(k,o={})=>{fp(k,o);const P=Player,b=window.__spot,cam={m:xf(b[0
 
 // stand at a place without hands or gun in the picture: look(p, distance, yaw, height, pitch, fov)
 window.look=(p,d,yaw,h=1.6,pitch=0,fov=.9)=>{const g=drawViewGun;Player.dead=true;Player.deadT=0;eyeAt([p[0]+Math.sin(yaw)*d,p[1]+h,p[2]+Math.cos(yaw)*d],yaw,pitch,fov);Player.dead=false};
+// a camera that stays where it is put: see(p, yaw, pitch, fov), seeB(distance, yaw, height, pitch) round the giant; see0() gives the player's back
+window.see0=()=>{if(window.cam0)Player.camera=cam0};
+window.see=(p,yaw,pitch,fov)=>{window.cam0=window.cam0||Player.camera;Player.camera=()=>({m:xf(p[0],p[1],p[2],yaw,pitch,0),fov:fov||1.2});for(const c of World.cells.values())c.seen=true;Game.draw(1/60);Game.draw(1/60)};
+window.seeB=(d,yaw,h,pitch,fov)=>{const B=Story.beast;see([B.p[0]+Math.sin(yaw)*d,h,B.p[2]+Math.cos(yaw)*d],yaw,pitch,fov)};
+window.step=(n,f)=>{Game.mode='play';for(let i=0;i<n;i++){Player.hp=100;if(f)f(i);Game.cam=Player.camera();Game.tick(1/60)}Game.draw(1/60);Game.mode='test'};

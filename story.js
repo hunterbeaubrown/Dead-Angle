@@ -139,7 +139,7 @@ const Story = {
   save: null, steps: [], si: 0, rides: [], jobs: [], mi: 0, stage: 0, lv: 0, door: null, collapse: 0, radioQ: [], radioT: 0, quakeT: 60, cp: null,
   fresh: role => ({ role, at: 0, done: {}, jobs: {}, ups: {}, flags: {}, kit: null, ends: (Story.save && Story.save.ends) || {} }),
   store() { try { localStorage.setItem('deadangle-heist', JSON.stringify(this.save)); } catch { } },
-  get isMark() { return this.save.role === 'mark'; }, get op() { return this.isMark ? (this.save.flags.knows ? 'self' : 'maren') : 'teo'; },
+  get isMark() { return this.save.role === 'mark'; }, get op() { return this.mi > 5 ? this.isMark ? 'nell' : 'teo' : this.isMark ? (this.save.flags.knows ? 'self' : 'maren') : 'teo'; },
   t(o) { return o && o.crew !== undefined ? o[this.save.role] : o; }, // texts may differ between the two sides
   // ---- conversation ----
   talkTo(r) { const s = SCRIPT[r.npc] && SCRIPT[r.npc](r); if (!s) return; const [k, n] = s; Snd.shush(); Game.talk = { npc: r, nodes: n, i: 0, sel: 0, C: CAST[r.npc] }; this.node(k); r.met = 1; },
@@ -159,7 +159,7 @@ const Story = {
   ask(title, text, menu, look) { Game.talk = { npc: null, look, title, text, menu, sel: 0, esc: 0, born: Game.real }; this.show(); },
   // ---- missions ----
   get M() { return MISSIONS[this.mi]; },
-  begin(i, replay) { this.mi = i; this.stage = 0; this.replay = replay || 0; this.lv = clamp(floor((i + opts.diff - 1) / 1.6), 0, 2); const K = this.save.kit; this.kit = !replay && K ? K : { slots: [{ k: 'pistol', ammo: 15, res: 9999 }, i ? { k: 'rifle', ammo: 30, res: 120 } : { k: 'smg', ammo: 32, res: 96 }, { k: 'knife', ammo: 1, res: 0 }], cur: 1, nades: 3, c4: 4, kits: 2, gear: null }; Snd.play('dream', null, 1.2); this.layer(); },
+  begin(i, replay) { this.mi = i; this.stage = 0; this.replay = replay || 0; this.lv = this.M.lv === undefined ? clamp(floor((i + opts.diff - 1) / 1.6), 0, 2) : clamp(this.M.lv + opts.diff - 1, 0, 2); const K = this.save.kit; this.kit = !replay && K ? K : this.M.kit ? JSON.parse(JSON.stringify(this.M.kit)) : { slots: [{ k: 'pistol', ammo: 15, res: 9999 }, i ? { k: 'rifle', ammo: 30, res: 120 } : { k: 'smg', ammo: 32, res: 96 }, { k: 'knife', ammo: 1, res: 0 }], cur: 1, nades: 3, c4: 4, kits: 2, gear: null }; Snd.play('dream', null, 1.2); this.layer(); },
   mood(L) { Snd.pad({ desert: [73.4, 110, 146.8, 220], snow: [98, 146.8, 233.1, 293.7], garden: [130.8, 196, 246.9, 329.6], city: [55, 82.4, 130.8, 196] }[L.theme] || [65.4, 98, 130.8, 155.6], .012); },
   equip(kit) { const P = Player, K = JSON.parse(JSON.stringify(kit)); for (const s of K.slots) if (s && s.k === 'pistol') s.res = Infinity; Object.assign(P, K); P.hp = maxHp(); if (P.gear) P.gear.on = P.gear.k === 'shield' ? 1 : 0; P.wear = this.isMark ? 'mark' : 'crew'; },
   pack() { const P = Player; return JSON.parse(JSON.stringify({ slots: P.slots.map(s => s && s.res === Infinity ? { ...s, res: 9999 } : s), cur: P.cur, nades: max(2, P.nades), c4: max(3, P.c4), kits: max(1, P.kits), gear: P.gear })); },
@@ -167,7 +167,7 @@ const Story = {
     const y = this.M, L0 = y.make(this), L = Rifts.join(L0, (y.rifts ? y.rifts(this) : []).map(k => Rifts.pocket(k))), st = y.stages && y.stages[this.stage]; Object.assign(this, { steps: [], si: 0, rides: [], jobs: [], door: null, collapse: 0, over: 0, relic: null, skipRide: 0, radioQ: [], cp: null, track: null, quakeT: 40, case_: null, clock: 0, going: 0 }); $('subs').textContent = ''; Game.story = 1; this.mood(L);
     L.title = this.t((st || y).title); L.sub = this.t((st || y).sub); L.hold = this.quick ? 0 : this.stage ? 1.8 : 4.2; L.ready = () => {
       const c = L.home = World.cellAt(L.start[0] * C + 12, L.start[1] * C + 12), q = some(c, 'in')[0], a = q ? ground(q.p) : freeAt(c, 0), P = Player; P.reset(a[0], a[2], 0); P.p[1] = World.cy(World.ci(a[0], a[2], a[1] + .2)); this.equip(this.kit); if (L.hall) crown(L, this.M.crown || {}); const h = L.hall ? [(L.hall.I + L.hall.w / 2) * C, 0, (L.hall.J + L.hall.h / 2) * C] : [L0.n * C / 2, 0, L0.n * C / 2]; P.yaw = atan2(-(h[0] - P.p[0]), -(h[2] - P.p[2]));
-      y.plan(this, L); Rifts.build(this, L); if (y.jobs) for (const j of y.jobs(this, L)) if (j) { const R = y.rewards[j.id]; this.jobs.push(Object.assign(j, { name: this.t(R.name), had: this.save.jobs[j.id], gives: R.up })); } if (!y.stages && !L.own) this.garrison(L); this.mark(); this.start();
+      y.plan(this, L); Rifts.build(this, L); if (y.jobs) for (const j of y.jobs(this, L)) if (j) { const R = y.rewards[j.id]; this.jobs.push(Object.assign(j, { name: this.t(R.name), had: this.save.jobs[j.id], gives: R.up })); } if (!y.stages && !L.own && !y.war) this.garrison(L); this.mark(); this.start();
     }; Game.enter(L);
   },
   garrison(L) { // who is in the way, and what they left lying about
@@ -179,24 +179,24 @@ const Story = {
   start() { const s = this.steps[this.si]; if (!s) return; if (s.say) for (const q of Array.isArray(s.say[0]) ? s.say : [s.say]) this.radio(...q); if (s.on) s.on(); this.drawn = ''; },
   foeNear: (p, r) => Game.foes().some(e => e.S && e.S.contact && V.dist(e.p, p) < r && World.los(V.add(e.p, [0, 1.4, 0]), V.add(p, [0, 1, 0]))),
   // ---- dying: back to the last quiet moment, with the world as it is ----
-  mark() { const P = Player; if (P.dead || P.veh || P.mech || !P.p) return; this.cp = { p: [...P.p], yaw: P.yaw, kit: this.pack() }; },
+  mark() { const P = Player; if (P.dead || P.veh || P.mech || !P.p || Space.on) return; this.cp = { p: [...P.p], yaw: P.yaw, kit: this.pack() }; },
   retry() {
     Game.msg('', 0); const c = this.cp; if (Space.on) { if (!Space.gate) Space.home('Back in your own hangar'); return; } if (!c || this.M.stages) { this.layer(); return; } const P = Player; Game.talk = null; Game.bullets.length = 0; Game.grenades.length = 0; P.reset(c.p[0], c.p[2], c.yaw); P.p[1] = c.p[1]; this.equip({ ...c.kit, kits: max(1, c.kit.kits) }); P.grace = 2.5; World.cell = null; World.follow(P, 0, true); if (World.cell) Game.fog = [...World.cell.fog];
     for (const s of Game.squads) { s.contact = false; s.lk.t = -99; for (const e of s.alive) if (!e.air && V.dist(e.p, c.p) < 15) { const a = atan2(e.p[2] - c.p[2], e.p[0] - c.p[0]), k = World.nearestFree(c.p[0] + cos(a) * 24, c.p[2] + sin(a) * 24, e.p[1]); e.p = [World.cx(k), World.cy(k), World.cz(k)]; e.plan = []; } } Snd.play('dream', null, 1); this.drawn = '';
   },
   deeper() { // this floor is done: on to the next, with what you are carrying
     if (this.going) return; this.going = 1; const y = this.M, s = this.save; this.kit = this.pack(); Snd.engine('heli', 0, 0); Snd.play('dream', null, 1.4);
-    if (y.stages && this.stage < y.stages.length - 1) { this.stage++; this.layer(); return; } s.done[y.id] = 1; Perks.gain(250); if (this.replay) { this.store(); this.leave(); return; } if (this.mi >= MISSIONS.length - 1) { this.finish(); return; } s.at = max(s.at, this.mi + 1); s.kit = this.kit; this.store(); this.begin(this.mi + 1);
+    if (y.stages && this.stage < y.stages.length - 1) { this.stage++; this.layer(); return; } s.done[y.id] = 1; Perks.gain(250); if (this.replay) { this.store(); this.leave(); return; } if (y.last) { this.finish(); return; } s.at = max(s.at, this.mi + 1); s.kit = this.kit; this.store(); this.begin(this.mi + 1);
   },
   leave() { Game.toMenu(); },
   finish() { // all the way back up
-    if (this.over) return; this.over = 1; const s = this.save, e = ENDINGS[s.role][s.flags.choice || 'play']; s.ends[s.role + '-' + (s.flags.choice || 'play')] = 1; s.at = MISSIONS.length; s.kit = null; this.store(); Game.reset(); Game.fade(1, e[0], e[1]); Game.L = { hold: this.quick ? 0 : 16, ready: () => this.leave() }; Game.loadT = 0; Game.story = 1;
+    if (this.over) return; this.over = 1; const s = this.save, E = (this.M.ends || ENDINGS)[s.role], k = E[s.flags.choice] ? s.flags.choice : Object.keys(E)[0], e = E[k]; s.ends[s.role + '-' + k] = 1; s.at = max(s.at, this.mi + 1); s.kit = null; this.store(); Game.reset(); Game.fade(1, e[0], e[1]); Game.L = { hold: this.quick ? 0 : 16, ready: () => this.leave() }; Game.loadT = 0; Game.story = 1;
   },
   choose(r, [title, text, list]) { if (Game.talk) return; this.ask(title, text, list.map(([t, k, said]) => [t, () => { r.taken = 1; World.dropRig(r); this.save.flags.choice = k; Snd.play('dream', null, 1); if (said) this.radio(...said); }]), V.add(r.p, [0, 1.15, 0])); },
   // ---- every frame ----
   radio(who, text) { if (text) this.radioQ.push([who, text]); },
   event(k, v) { if (k === 'wreck' && this.rides.length) { const r = this.rides.find(r => r.k === v.k); if (r) Game.later(5, () => { new Vehicle(r.k, r.p, r.yaw); Game.note(`Another ${vehName(v).toLowerCase()} stands where the first one stood`); }); } },
-  rideAt() { if (Player.veh || !this.rides.length) return []; const v = Game.vehicles[0]; return v ? [{ p: V.add(v.p, [0, v.h + .6, 0]), n: vehName(v) }] : []; },
+  rideAt() { if (War.on) return this.warRide('heli'); if (Player.veh || !this.rides.length) return []; const v = Game.vehicles[0]; return v ? [{ p: V.add(v.p, [0, v.h + .6, 0]), n: vehName(v) }] : []; },
   jobDone(j) { j.done = 1; const s = this.save, first = !s.jobs[j.id]; s.jobs[j.id] = 1; Snd.play('chime', null, 1); Perks.gain(first ? 120 : 40); if (this.track === j) this.track = null; if (j.gives && first) { s.ups[j.gives] = 1; if (j.gives === 'vest') Player.hp = min(130, Player.hp + 30); Game.msg(j.name, 4.5, `${UPS[j.gives][0]}. ${UPS[j.gives][1]}`); } else Game.msg(j.name, 3, 'Done'); if (j.pay) j.pay(first); this.store(); this.mark(); },
   update(dt, rdt) {
     if ((this.radioT -= rdt) < 0 && this.radioQ.length && !Game.talk) { const [w, t] = this.radioQ.shift(), c = CAST[w], s = $('subs'), d = document.createElement('div'), b = document.createElement('b'); b.textContent = c.name; d.append(b, t); s.append(d); while (s.children.length > 2) s.firstChild.remove(); this.radioT = 1.2 + t.length * .058; setTimeout(() => d.remove(), this.radioT * 1000 + 400); Snd.play('radio', null, .5); Snd.say(t, { ...c.voice, who: c.name }); }
