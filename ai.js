@@ -295,6 +295,15 @@ class Squad {
 // ---------- soldier ----------
 const BONES = [['pe', 'ne'], ['ne', 'he'], ['ne', 'sL'], ['ne', 'sR'], ['sL', 'sR'], ['pe', 'iL'], ['pe', 'iR'], ['iL', 'iR'], ['sL', 'iL'], ['sR', 'iR'], ['sL', 'iR'], ['sR', 'iL'], ['he', 'sL'], ['he', 'sR'], ['sL', 'eL'], ['eL', 'hL'], ['sR', 'eR'], ['eR', 'hR'], ['iL', 'kL'], ['kL', 'fL'], ['iR', 'kR'], ['kR', 'fR']];
 const FREE_BONES = [['he', 'pe', .62], ['kL', 'kR', .16], ['fL', 'fR', .18], ['hL', 'pe', .22], ['hR', 'pe', .22], ['kL', 'ne', .4], ['kR', 'ne', .4], ['fL', 'iL', .4], ['fR', 'iR', .4]]; // minimum distances stop limbs folding up
+/* Walking and running. A foot that stands does not slide: it stays where it landed while the body travels over it, rolls from heel to toe,
+   and only then swings forward. ph goes round once per pair of steps; the left foot lands at 0, the right one at half a turn. */
+const Gait = {
+  len: v => lerp(1.16, 2.35, smooth((v - 1) / 3.4)), run: v => smooth((v - 2) / 1.7), rate(v) { return v * 2 * PI / this.len(v); }, down: v => lerp(.62, .36, smooth((v - 2) / 1.7)),
+  foot(ph, v) { // -> how far in front of the body, how high the ankle, which way the toes tip
+    const D = this.down(v), S = min(.80, this.len(v) * D), k = this.run(v), u = mod(ph / (2 * PI), 1), up = lerp(.085, .13, k); if (u < D) { const s = u / D, h = smooth((s - .58) / .42); return [S * (.5 - s), up * h, s < .16 ? lerp(.34, .10, k) * (1 - s / .16) : -.80 * h]; }
+    const w = (u - D) / (1 - D), e = smooth(w); return [S * (e - .5) + sin(PI * w) * .05, up * (1 - smooth(w * 1.15)) + sin(PI * w ** .72) * lerp(.055, .27, k), lerp(-.80 - .35 * k * sin(PI * min(1, w * 1.6)), lerp(.34, .10, k), smooth(w * 1.25))];
+  },
+};
 function ik(a, b, l1, l2, pole) { // -> [mid joint, reachable end]
   let d = V.sub(b, a), l = V.len(d); const m = (l1 + l2) * .999; if (l > m) { b = V.add(a, d, m / l); d = V.mul(d, m / l); l = m; } l = max(l, .05);
   const u = V.mul(d, 1 / l), x = (l1 * l1 - l2 * l2 + l * l) / (2 * l), h = sqrt(max(0, l1 * l1 - x * x)); let p = V.sub(pole, V.mul(u, V.dot(pole, u))); p = V.norm(p);
@@ -459,26 +468,26 @@ class Soldier {
       if (here === 2) { const f = World.nearestFree(this.p[0], this.p[2], y); this.p[0] = damp(this.p[0], World.cx(f), 8, dt); this.p[2] = damp(this.p[2], World.cz(f), 8, dt); }
     }
     this.speed = hypot(this.v[0], this.v[2]); this.crouch = damp(this.crouch, this.crouchTo, 10, dt); this.gun = damp(this.gun, this.gunTo, 9, dt); this.blind = damp(this.blind, this.blindTo, 10, dt);
-    const ph = this.ph; this.ph += this.speed * dt * (this.speed > 3.2 ? 2.35 : 3.1); if (!this.vault && floor(ph / PI) !== floor(this.ph / PI) && this.speed > .6) { Snd.play('step', this.p, .25 + this.speed * .09); World.kickLoose(this.p, .5, 2, 0); }
+    const ph = this.ph; this.ph += Gait.rate(this.speed) * dt; if (!this.vault && floor(ph / PI) !== floor(this.ph / PI) && this.speed > .6) { Snd.play('step', this.p, .25 + this.speed * .09); World.kickLoose(this.p, .5, 2, 0); }
     this.pose(dt);
   }
 
   // ----- procedural animation: every joint is solved each frame -----
   pose() {
     const J = this.J, up = [0, 1, 0], f = dirOf(this.yaw), r = [cos(this.yaw), 0, -sin(this.yaw)], a = clamp(this.speed / 4.6), c = this.crouch, vl = this.vault, at = (o, F_, R_, U_) => [o[0] + f[0] * F_ + r[0] * R_, o[1] + U_ + f[1] * F_, o[2] + f[2] * F_ + r[2] * R_];
-    const md = this.speed > .15 ? [this.v[0] / this.speed, 0, this.v[2] / this.speed] : f, stride = min(.44, this.speed * .15), bob = abs(sin(this.ph)) * .05 * a;
-    const pe = at(this.p, -.02 - c * .1, 0, lerp(.94, .50, c) - .05 * a + bob); J.pe = pe;
-    const breathe = sin(Game.time * 1.7 + this.id * 2) * .006, lean = .06 + .30 * a * (1 - this.gun * .5) + .24 * c + (vl ? .55 : 0) + this.flinch[1] * .6 + (this.pushT ? .5 * sin(PI * clamp(this.pushT)) : 0) + (this.meleeT ? .3 * sin(PI * this.meleeT) : 0), roll = this.flinch[0] * .4 + sin(this.ph) * .04 * a;
+    const md = this.speed > .15 ? [this.v[0] / this.speed, 0, this.v[2] / this.speed] : f, sp = this.speed, mv = vl ? 0 : smooth(sp * 1.5), rn = Gait.run(sp), u0 = this.ph / (2 * PI), fd = md[0] * f[0] + md[2] * f[2], bob = -mv * lerp(.016, .042, rn) * cos(4 * PI * (u0 - .17 * rn)), side = -mv * lerp(.030, .014, rn) * cos(2 * PI * (u0 - Gait.down(sp) / 2)), hy = mv * lerp(.15, .24, rn) * cos(this.ph) * fd;
+    const pe = at(this.p, -.02 - c * .1, side, lerp(.94, .50, c) - mv * lerp(.045, .075, rn) * (1 - c) + bob); J.pe = pe;
+    const breathe = sin(Game.time * 1.7 + this.id * 2) * .006, lean = .06 + .10 * rn * mv + .30 * a * (1 - this.gun * .5) + .24 * c + (vl ? .55 : 0) + this.flinch[1] * .6 + (this.pushT ? .5 * sin(PI * clamp(this.pushT)) : 0) + (this.meleeT ? .3 * sin(PI * this.meleeT) : 0), roll = this.flinch[0] * .4 - side * .9;
     const ne = at(pe, sin(lean) * .5, sin(roll) * .5, cos(lean) * .5 + breathe); J.ne = ne;
-    const aim = dirOf(this.aimYaw, this.pitch), tw = clamp(angDiff(this.aimYaw, this.yaw), -.7, .7) * .7 - .28 * this.gun, sr = [cos(this.yaw + tw), 0, -sin(this.yaw + tw)];
-    J.he = V.add(at(ne, .012 + lean * .12, 0, .180), aim, .022); J.sL = V.add(ne, sr, -.2); J.sR = V.add(ne, sr, .2); J.sL[1] -= .06; J.sR[1] -= .06; J.iL = V.add(pe, r, -.1); J.iR = V.add(pe, r, .1);
+    const aim = dirOf(this.aimYaw, this.pitch), tw = clamp(angDiff(this.aimYaw, this.yaw), -.7, .7) * .7 - .28 * this.gun + hy * lerp(.75, .25, this.gun), sr = [cos(this.yaw + tw), 0, -sin(this.yaw + tw)];
+    J.he = V.add(at(ne, .012 + lean * .12, 0, .180), aim, .022); J.sL = V.add(ne, sr, -.2); J.sR = V.add(ne, sr, .2); J.sL[1] -= .06; J.sR[1] -= .06; const hr = [cos(this.yaw - hy), 0, -sin(this.yaw - hy)]; J.iL = V.add(pe, hr, -.1); J.iR = V.add(pe, hr, .1); J.iL[1] -= side * .35; J.iR[1] += side * .35; this.foot = vl ? null : [0, 0];
     for (const [L, s, o] of [['L', -1, 0], ['R', 1, PI]]) {
-      const k = this.ph + o, fw = sin(k) * stride, lift = max(0, cos(k)) * .24 * a + .02; let foot;
-      if (vl) foot = at([pe[0], pe[1] - .38, pe[2]], s > 0 ? .28 : -.25, s * .16, 0); else { const idle = 1 - clamp(this.speed * 2); foot = V.add(at(this.p, idle * (s < 0 ? .16 + .12 * c : -.12 - .24 * c), s * (.12 + .05 * idle), .09 + lift), md, fw); }
+      const [fw, lift, tip] = Gait.foot(this.ph + o, max(sp, .6)); let foot;
+      if (vl) foot = at([pe[0], pe[1] - .38, pe[2]], s > 0 ? .28 : -.25, s * .16, 0); else { const idle = 1 - clamp(this.speed * 2); foot = V.add(at(this.p, idle * (s < 0 ? .16 + .12 * c : -.12 - .24 * c), s * (lerp(.085, .05, rn) + .085 * idle) + side * .4, .088 + lift * mv), md, fw * mv); const t = tip * mv * clamp(fd * 1.4, -1, 1), h = V.norm(V.add(V.add(f, md, .6 * mv * max(0, fd)), r, s * (.10 + .16 * idle))); this.foot[s < 0 ? 0 : 1] = V.add(V.mul(h, cos(t)), up, sin(t)); }
       const [kn, ft] = ik(J['i' + L], foot, .44, .45, V.add(f, r, s * .15 + c * s * .25)); J['k' + L] = kn; J['f' + L] = ft;
     }
     // weapon: low ready <-> shouldered <-> held overhead for blind fire
-    const low = V.norm(V.add(V.add(V.mul(f, .55), r, -.75), up, -.45)), g = smooth(this.gun), gd = V.norm(V.mix(low, aim, g)); let gp = V.add(V.add(V.mix(at(ne, .22, .12, -.30), V.add(at(ne, 0, .13, -.07), aim, .30), g), up, 0), gd, -this.kick * .035);
+    const low = V.norm(V.add(V.add(V.mul(f, .55), r, -.75), up, -.45)), g = smooth(this.gun), gd = V.norm(V.mix(low, aim, g)); let gp = V.add(V.add(V.mix(at(ne, .22, .12, -.30), V.add(at(ne, 0, .13, -.07), aim, .30), g), up, 0), gd, -this.kick * .035); gp[1] += bob * .35; gp = V.add(gp, r, side * .5 + hy * .05);
     if (this.blind > .02) gp = V.mix(gp, V.add(V.add(ne, up, .42), aim, .28), this.blind);
     if (this.blockT > 0) { gp = at(ne, .42, -.12, .02); gd[0] = r[0] * .95; gd[1] = .3; gd[2] = r[2] * .95; } if (this.meleeT) { const k = sin(PI * clamp(this.meleeT * 1.3)); gp = V.add(gp, f, .35 * k); gp[1] += .12 * k; }
     this.gunP = gp; this.gunD = this.meleeT ? V.norm(V.add(gd, r, -1.5 * sin(PI * this.meleeT))) : gd; const GM = xfLook(gp, this.gunD), HO = People.HOLD, ha = HO.at[this.gunK] || HO.at.rifle, HRm = xfMul(GM, HO.r), HLm = xfMul(GM, HO.l(...ha)); this.hand = [HLm, HRm]; let hR = HRm.slice(9), hL = HLm.slice(9); if (this.noGun) this.hand = [null, HRm];
@@ -491,7 +500,7 @@ class Soldier {
   // the facts the sculpted body needs: how the head is turned, which way the hips face, where the hands are locked
   draw() {
     const J = this.J, D = this.dead, up = V.norm(V.sub(J.ne, J.pe)), rt = V.norm(V.sub(J.sR, J.sL)), fr = D ? V.norm(V.cross(up, rt)) : dirOf(this.yaw), fw = D ? fr : dirOf(this.aimYaw, this.pitch), hu = D ? V.norm(V.sub(J.he, J.ne)) : [0, 1, 0], t = Game.time * .31 + this.id * .77;
-    const B = People.rig(J, { head: xfLook(J.he, fw, hu), f: fr, hand: D ? null : this.hand, lid: D ? .8 : t % 1 > .97 ? 1 : 0 });
+    const B = People.rig(J, { head: xfLook(J.he, fw, hu), f: fr, hand: D ? null : this.hand, foot: D ? null : this.foot, lid: D ? .8 : t % 1 > .97 ? 1 : 0 });
     const ids = People.soldier(this.look || this.gunK); Models.want(ids, 1); GFX.model(SOLID, ids, B, { t: this.col, r: 1.2, c: V.mix(J.pe, J.ne, .3) });
     if (!this.dead && !this.noGun) gunModel(this.gunK, xfLook(this.gunP, this.gunD), SOLID);
   }

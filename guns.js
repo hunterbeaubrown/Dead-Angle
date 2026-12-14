@@ -38,6 +38,13 @@ const xfMix = (a, b, t) => { const m = a.map((v, i) => lerp(v, b[i], t)), z = V.
 // hand(which 0 left 1 right, wrist placement, finger pose, where the elbow is as the eye sees it)
 const viewHand = (P, cam) => { const w = P.wear || 'crew'; Models.want(['fp_' + w + 0, 'fp_' + w + 1], 1); return (n, W, pz, el) => { const B = Hands.pose(pz, !n).map(m => xfMul(W, m)); B[0] = People.handFrame([W[9], W[10], W[11]], xfPt(cam.m, el), [W[3], W[4], W[5]]); GFX.model(VIEW, 'fp_' + w + n, B, { f: .1, t: [1, 1, 1] }); }; };
 
+/* Where the elbow has to be, seen from the eye: the shoulder sits below and behind the eye and slides forward a little when the hand is far away,
+   the upper arm hangs from it and the elbow points down, a little outward. The forearm then lies as it does on somebody holding that gun. */
+const viewElbow = (n, W, cam, out = .34) => {
+  const c = cam.m, d = [W[9] - c[9], W[10] - c[10], W[11] - c[11]], h = [0, 3, 6].map(i => d[0] * c[i] + d[1] * c[i + 1] + d[2] * c[i + 2]), s = n ? 1 : -1, sh = [s * .185, -.27, .06], l = V.dist(sh, h), far = max(0, l - .50); const a = V.add(sh, V.norm(V.sub(h, sh)), min(far, .30));
+  const e = ik(a, h, .30, .27, [s * out, -1, .10])[0]; return V.add(h, V.norm(V.sub(e, h)), .5);
+};
+
 function drawViewGun(P, cam, dt) {
   if (P.dead || P.ads > .86 && GUNS[P.gun.k].zoom && !GUNS[P.gun.k].rocket) return; if (P.mech) { P.toss = 0; P.sway = [0, 0]; return Suit.cockpit(P, cam, dt); } GFX.ghost = P.cl > .25 ? .9 : 0; const w = P.gun, k = w.k, G = GUNS[k], blade = G.melee, long = !G.hand && !blade, sw = opts.sway; // sway is an option now, and much gentler
   P.sway = [damp(P.sway[0] || 0, clamp((mouse.sx || 0) * .0009, -.04, .04) * sw, 16, dt), damp(P.sway[1] || 0, clamp((mouse.sy || 0) * .0009, -.03, .03) * sw, 16, dt)]; P.run = damp(P.run || 0, P.sprint && P.ground ? 1 : 0, 9, dt); P.sl = damp(P.sl || 0, P.slideT > 0 ? 1 : 0, 10, dt); P.draw = damp(P.draw === undefined ? 1 : P.draw, 0, 9, dt); P.toss = max(0, (P.toss || 0) - dt * 2.2);
@@ -45,11 +52,11 @@ function drawViewGun(P, cam, dt) {
   const M = blade ? Melee.pose(P, cam, dt) : xfMul(cam.m, xf(lerp(long ? .120 : .145, 0, a) + sin(P.bobT) * .011 * b - P.sway[0] * .4 - r * .04, lerp(long ? -.158 : -.135, -(G.sight || .0525), a) - abs(cos(P.bobT)) * .012 * b + P.sway[1] * .3 - r * .05 + R * .03 - down, lerp(long ? -.40 : -.46, long ? -.27 : -.40, a) + P.kickZ * .045 * G.kick, P.sway[0] * .8 + r * .55 + R * (long ? .22 : .35), P.kickZ * (long ? .05 : .17) * G.kick * (1 - a * .5) - r * .35 + R * (long ? .18 : .32) - P.sway[1] * .7 - down, P.sl * .35 + R * -.4 + P.sway[0] * .5));
   const hand = viewHand(P, cam), H = People.HOLD, poly = { m: MAT.POLY }, st = { m: MAT.GUN }, PZ = Hands.POSES, T = cam.m, at = (y, z) => long ? (k === 'smg' ? H.v(y, z) : H.l(y, z)) : H.v(y, z);
   const pump = k === 'shotgun' ? (P.cool > .1 ? sin(PI * clamp((P.cool - .1) / .5)) : q ? abs(sin(q * 14)) * .4 : 0) : 0, pull = P.cool > 0 && mouse.fire ? 1 : clamp(P.kickZ * 2), fist = (x, y, z) => xfMul(T, [0, 1, 0, -1, 0, 0, 0, 0, 1, x, y, z]);
-  if (blade) { bladeModel(k, xfMul(M, xf(0, -.045, .03, 0, PI / 2)), VIEW); Melee.trail(P, M); hand(1, xfMul(M, H.r), PZ.fist, [.36, -.58, -.10]); }
+  if (blade) { bladeModel(k, xfMul(M, xf(0, -.045, .03, 0, PI / 2)), VIEW); Melee.trail(P, M); const W = xfMul(M, H.r); hand(1, W, PZ.fist, V.mix([.36, -.58, -.10], viewElbow(1, W, cam, .6), .5)); }
   else {
     const out = smooth(q / .22), ins = smooth((q - .45) / .22), off = q ? (q < .40 ? -.32 * out : -.32 * (1 - ins)) : 0;
     Forge.draw(k, M, VIEW, { pump, mag: q > .34 && q < .42 ? null : off, slide: long ? 0 : w.ammo <= 0 && P.reloadT < .1 ? .032 : P.slideBack * .034, trig: pull, g: 2 });
-    hand(1, xfMul(M, H.r), Hands.mix(PZ.straight, PZ.trigger, mouse.fire || pull ? 1 : .55), long ? [.30, -.42, .16] : [.30, -.50, .12]);
+    const W = xfMul(M, H.r); hand(1, W, Hands.mix(PZ.straight, PZ.trigger, mouse.fire || pull ? 1 : .55), viewElbow(1, W, cam, long ? .75 : .55));
   }
   const busy = P.climb || P.kitT > 0 || P.detT > 0 || P.cook || P.toss > 0 || (P.gear && P.gear.k === 'shield' && P.gear.on);
   if (P.climb) { // the left hand on the edge
@@ -62,7 +69,7 @@ function drawViewGun(P, cam, dt) {
   else if (!blade) {
     const a0 = H.at[k] || H.at.rifle, gr = Grasp(k), home = gr ? [...gr.W.slice(0, 11), gr.W[11] + pump * .09] : at(a0[0], a0[1] + pump * .09), magAt = k === 'shotgun' ? H.l(-.030, -.10) : long ? H.v(-.135, -.115) : [0, .75, -.66, -1, 0, 0, 0, .66, .75, -.030, -.135, .105]; let h = home, pz = gr ? gr.p : long ? (k === 'smg' ? PZ.grip : PZ.cup) : PZ.support;
     if (q) { const off = q < .40 ? -.32 * smooth(q / .22) : -.32 * (1 - smooth((q - .45) / .22)), i = min(smooth(q / .12), smooth((1 - q) / .25)); const m = [...magAt]; m[10] += off; m[9] -= .05 * clamp(-off * 4); h = xfMix(home, m, i); pz = Hands.mix(pz, PZ.magazine, i); }
-    hand(0, xfMul(M, h), pz, long ? [-.34, -.46, -.08] : [-.30, -.52, -.02]);
+    const W = xfMul(M, h); hand(0, W, pz, viewElbow(0, W, cam, long ? .22 : .55));
   }
   if (P.bootT > 0) { const u = 1 - P.bootT / .42, e = sin(PI * clamp(u * 1.15)), T = cam.m, f = [.02, -.42 + e * .22, -.2 - e * .62], kn = [.06, -.42 + e * .08, .02 - e * .12]; GFX.limb(VIEW, xfPt(T, [.1, -.6, .3]), xfPt(T, kn), .1, .08, [.10, .11, .12], { m: MAT.CLOTH }); GFX.limb(VIEW, xfPt(T, kn), xfPt(T, f), .075, .055, [.10, .11, .12], { m: MAT.CLOTH }); GFX.put(VIEW, RBOX, xfMul(T, xf(f[0], f[1] + .04, f[2] - .03, 0, 1.25)), [.11, .12, .30], [.04, .04, .04], poly); }
   if (a > .6 && G.sight && k !== 'shotgun' && !G.zoom && P.reloadT <= 0) { const e = [cam.m[9], cam.m[10], cam.m[11]]; GFX.put(BLEND, BALL, xf(...V.add(e, V.norm([-cam.m[6], -cam.m[7], -cam.m[8]]), 1.2)), [.011, .011, .011], k === 'smg' ? [.3, 1, .35] : G.smart ? [.35, .85, 1] : [1, .12, .08], { m: MAT.SOFT, a: (a - .6) * 2.4, e: 9, add: 1 }); }

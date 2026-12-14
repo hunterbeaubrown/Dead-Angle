@@ -11,14 +11,14 @@ os.makedirs(OUT, exist_ok=True); done = threading.Event(); HERE = os.path.join(o
 WRAP = """<script>addEventListener('load',async()=>{const post=(u,b)=>fetch(u,{method:'POST',body:b});window.log=x=>post('/log',typeof x==='string'?x:JSON.stringify(x));
 window.shot=async(n,w=1280,h=720,src)=>{const c=src||document.getElementById('c'),o=document.createElement('canvas');o.width=w;o.height=h;if(!src)Game.draw(1/60);o.getContext('2d').drawImage(c,0,0,w,h);const b=await new Promise(r=>o.toBlob(r,'image/jpeg',.9));await post('/save?n='+n+'.jpg',b)};
 try{await new Promise(r=>setTimeout(r,1500));(0,eval)(await (await fetch('/tools/up.js')).text());await setUp();const r=await (async()=>{%s
-})();await post('/done',JSON.stringify({r,err:window.__err}))}catch(e){await post('/done',JSON.stringify({fail:String(e),stack:String(e.stack).slice(0,900),err:window.__err}))}})</script>"""
+})();await post('/done',JSON.stringify({r,err:[...__early,...window.__err]}))}catch(e){await post('/done',JSON.stringify({fail:String(e),stack:String(e.stack).slice(0,900),err:[...__early,...(window.__err||[])]}))}})</script>"""
 class H(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def do_GET(self):
         p = urllib.parse.unquote(self.path.split('?')[0]).lstrip('/') or 'index.html'; base = HERE if p.startswith('tools/') else ROOT; f = os.path.abspath(os.path.join(base, p))
         if not os.path.isfile(f): self.send_response(404); self.end_headers(); return
         b = open(f, 'rb').read()
-        if p == 'index.html': b += (WRAP % JOB).encode()
+        if p == 'index.html': b = b.replace(b'<head>', b"<head><script>window.__early=[];addEventListener('error',e=>__early.push(e.message+' '+e.filename.split('/').pop()+':'+e.lineno),true);{const c=console.error;console.error=(...a)=>{__early.push(a.join(' ').slice(0,600));c(...a)}}</script>", 1) + (WRAP % JOB).encode()
         self.send_response(200); self.send_header('Content-Type', 'text/javascript; charset=utf-8' if f.endswith('.js') else 'text/html; charset=utf-8' if f.endswith('.html') else 'application/octet-stream'); self.send_header('Cache-Control', 'no-store'); self.end_headers(); self.wfile.write(b)
     def do_POST(self):
         b = self.rfile.read(int(self.headers.get('Content-Length', 0))); u = urllib.parse.urlparse(self.path); self.send_response(200); self.end_headers()
