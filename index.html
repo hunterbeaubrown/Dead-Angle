@@ -98,7 +98,7 @@ input{accent-color:#ff5a26}input[type=checkbox]{width:18px;height:18px}
   <section class="page" id="p-opts" hidden><h2>Options</h2>
     <div class="set"><label>Difficulty <select id="diff"><option value="0">Relaxed</option><option value="1">Standard</option><option value="2">Brutal</option></select></label><label>Text size <select id="big"><option value="-1">Larger with a controller</option><option value="0">Normal</option><option value="1">Larger</option></select></label>
     <label>Mouse speed <input id="sens" type="range" min=".3" max="2.5" step=".05"></label><label>Stick speed <input id="psens" type="range" min=".4" max="2" step=".05"></label><label>Aim help on a controller <select id="assist"><option value="0">Off</option><option value=".5">A little</option><option value="1">Normal</option></select></label><label>Weapon sway <input id="sway" type="range" min="0" max="1.5" step=".05"></label>
-    <label><input id="invert" type="checkbox"> Stick looks up when pulled down</label><label><input id="rumble" type="checkbox"> Vibration</label><label><input id="peek" type="checkbox"> Peek around cover when aiming</label><label><input id="threads" type="checkbox"> Deaths matter in the story (threads and limbo)</label><label><input id="voice" type="checkbox"> <span>Voices (<span id="vq"></span>)</span></label></div>
+    <label><input id="invert" type="checkbox"> Stick looks up when pulled down</label><label><input id="rumble" type="checkbox"> Vibration</label><label><input id="peek" type="checkbox"> Peek around cover when aiming</label><label><input id="helmet" type="checkbox"> Soldiers speak over helmet radio</label><label><input id="threads" type="checkbox"> Deaths matter in the story (threads and limbo)</label><label><input id="voice" type="checkbox"> <span>Voices (<span id="vq"></span>)</span></label></div>
     <div class="col"><button class="ghost" data-go="gfx">Graphics</button><button class="ghost" data-go="main" data-back>Back</button></div></section>
   <section class="page" id="p-gfx" hidden><h2>Graphics</h2><p id="gnote"></p>
     <div class="set"><label>Quality <select id="gpre"><option value="auto">Automatic</option><option value="potato">Potato</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option><option value="own">Custom</option></select></label><label id="gaiml">Aim for <select id="gaim"><option value="30">30 frames a second</option><option value="45">45 frames a second</option><option value="60">60 frames a second</option></select></label>
@@ -131,6 +131,7 @@ input{accent-color:#ff5a26}input[type=checkbox]{width:18px;height:18px}
 <script src="perks.js"></script>
 <script src="story.js"></script>
 <script src="limbo.js"></script>
+<script src="voice.js"></script>
 <script src="climb.js"></script>
 <script src="city.js"></script>
 <script src="rifts.js"></script>

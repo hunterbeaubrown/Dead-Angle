@@ -2,7 +2,7 @@
 /* game.js — player, pistol, slow motion, effects, synthesized sound, HUD and the main loop. */
 
 const $ = id => document.getElementById(id);
-const opts = { psens: 1, assist: 1, invert: 0, rumble: 1, big: -1, sens: 1, voice: true, peek: 1, ai: false, sway: .3, diff: 1, best: 0, bsize: 1, threads: 1 };
+const opts = { psens: 1, assist: 1, invert: 0, rumble: 1, big: -1, sens: 1, voice: true, helmet: 1, peek: 1, ai: false, sway: .3, diff: 1, best: 0, bsize: 1, threads: 1 };
 try { Object.assign(opts, JSON.parse(localStorage.getItem('deadangle') || '{}')); } catch { }
 const saveOpts = () => { try { localStorage.setItem('deadangle', JSON.stringify(opts)); } catch { } };
 
@@ -19,7 +19,7 @@ const Snd = (() => {
     const n = ac.createBufferSource(); n.buffer = noise; n.loop = true; const nf = ac.createBiquadFilter(); nf.type = 'lowpass'; nf.frequency.value = 220; n.connect(nf); nf.connect(hum); n.start();
     rain = ac.createGain(); rain.gain.value = 0; rain.connect(out); const rn = ac.createBufferSource(); rn.buffer = noise; rn.loop = true; const rf = ac.createBiquadFilter(); rf.type = "bandpass"; rf.frequency.value = 2600; rf.Q.value = .4; rn.connect(rf); rf.connect(rain); rn.start();
     { const g = ac.createGain(), chop = ac.createGain(), lfo = ac.createOscillator(), lg = ac.createGain(), s = ac.createBufferSource(), f = ac.createBiquadFilter(), o = ac.createOscillator(), og = ac.createGain(); g.gain.value = 0; g.connect(out); chop.gain.value = .55; chop.connect(g); lfo.type = 'sawtooth'; lfo.frequency.value = 12; lg.gain.value = .45; lfo.connect(lg); lg.connect(chop.gain); s.buffer = noise; s.loop = true; f.type = 'lowpass'; f.frequency.value = 420; s.connect(f); f.connect(chop); o.type = 'sawtooth'; o.frequency.value = 70; og.gain.value = .1; o.connect(og); og.connect(chop); for (const n of [lfo, s, o]) n.start(); eng = { g, lfo, f, o, og }; }
-    pads = [0, 1, 2, 3].map(i => { const o = ac.createOscillator(), g = ac.createGain(), l = ac.createOscillator(), lg = ac.createGain(); o.type = i ? 'sine' : 'triangle'; g.gain.value = 0; l.frequency.value = .05 + i * .023; lg.gain.value = .006; l.connect(lg); lg.connect(g.gain); o.connect(g); g.connect(rev); g.connect(out); o.start(); l.start(); return { o, g, lg }; }); if (api.chord) api.pad(...api.chord);
+    pads = [0, 1, 2, 3].map(i => { const o = ac.createOscillator(), g = ac.createGain(), l = ac.createOscillator(), lg = ac.createGain(); o.type = i ? 'sine' : 'triangle'; g.gain.value = 0; l.frequency.value = .05 + i * .023; lg.gain.value = .006; l.connect(lg); lg.connect(g.gain); o.connect(g); g.connect(rev); g.connect(out); o.start(); l.start(); return { o, g, lg }; }); if (api.chord) api.pad(...api.chord); setTimeout(warm, 2500);
   }
   // n(type, f0, f1, dur, gain, delay): filtered noise sweep   t(wave, f0, f1, dur, gain, delay): tone sweep
   const SND = {
@@ -67,14 +67,24 @@ const Snd = (() => {
     const bits = good ? [text] : text.match(/[^.?!…:;—]+[.?!…:;—]*\s*/g) || [text]; bits.forEach((s, i) => { const u = new SpeechSynthesisUtterance(s.trim()); if (v) { u.voice = v; u.lang = v.lang; } u.pitch = lerp(1 + ((o.pitch || 1) - 1) * bend + (good ? 0 : (/\?\s*$/.test(s) ? .1 : 0) - (i === bits.length - 1 && i ? .05 : 0) + (i % 2 ? .03 : 0)), 0, slow); u.rate = lerp((o.rate || 1) * (good ? 1 : s.length < 14 ? .94 : 1), .55, slow); u.volume = vol; speechSynthesis.speak(u); });
   }
   const voices = () => { try { pickVoice('probe', 0); cast.delete('probe'); if (pool) pool.n = { f: 0, m: 0 }; return pool ? (rate1(pool.m[0]) > 20 ? 'good' : 'plain') : 'none'; } catch { return 'none'; } };
+  /* Soldiers talk with voices of our own (voice.js): real sounds, so they have a place, a distance and an echo. Three throats at two speeds make six people.
+     What a squad says is worked out in spare moments, one line at a time, and kept. */
+  const said = new Map(), shout = (text, w) => { const k = w + text; if (!said.has(k)) { const x = Voice.radio(Voice.make(text, w)), b = ac.createBuffer(1, x.length, Voice.SR); b.copyToChannel(x, 0); said.set(k, b); } return said.get(k); };
+  let todo = null; const idle = window.requestIdleCallback || (f => setTimeout(() => f({ timeRemaining: () => 12 }), 400)), warm = () => idle(d => { if (!opts.helmet) { setTimeout(warm, 4000); return; } if (!todo) todo = [0, 1, 2].flatMap(w => [...new Set(Object.values(LINES).flat())].filter(Voice.can).map(t => [t, w])); if (d.timeRemaining() > 9 && todo.length) shout(...todo.shift()); if (todo.length) setTimeout(warm, 60); });
+  let talking = []; function helmet(text, id, pos) {
+    const d = V.sub(pos, Player.eye()), l = V.len(d), v = .95 / (1 + (l / 11) ** 1.6), now = ac.currentTime; talking = talking.filter(t => t.end > now); if (v < .05) return; for (const t of talking) if (talking.length > 1 || t.id === id) { t.g.gain.setTargetAtTime(0, now, .03); t.end = 0; }
+    const s = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner(), far = ac.createBiquadFilter(), echo = ac.createGain(); s.buffer = shout(text, id % 3); s.playbackRate.value = (id % 6 > 2 ? 1.05 : .98) * lerp(1, .5, Game.slow); far.type = 'lowpass'; far.frequency.value = lerp(9000, 1700, clamp(l / 30)); g.gain.value = v; echo.gain.value = clamp(.25 + l / 30); p.pan.value = clamp((d[0] * cos(Player.yaw) - d[2] * sin(Player.yaw)) / (l + .6) * .8, -1, 1); s.connect(far); far.connect(g); g.connect(p); p.connect(out); p.connect(echo); echo.connect(rev); s.start(); talking.push({ id, g, end: now + s.buffer.duration / s.playbackRate.value });
+  }
   function speak(text, id, pos) {
+    if (opts.voice && opts.helmet && ac && ac.state === 'running' && Voice.can(text)) { helmet(text, id, pos); return; }
     play('radio', pos, 1.3); if (!opts.voice || !window.speechSynthesis) return;
     try {
       if (speechSynthesis.pending) speechSynthesis.cancel(); utter(text, 'soldier' + id % 6, { pitch: [.7, .85, .6, .95, .78, .9][id % 6], rate: [1.18, 1.25, 1.12, 1.22, 1.15, 1.2][id % 6], slow: Game.slow }, clamp(1.15 - V.dist(pos, Player.p) / 26, .12, 1));
     } catch { }
   }
+  const level = v => { if (ac) out.gain.setTargetAtTime(v, ac.currentTime, .18); };
   const api = { init, play, speak, voices, note: 440,
-    say(text, o = {}) { if (!opts.voice || !window.speechSynthesis) return; try { speechSynthesis.cancel(); utter(text, o.who || (o.f ? 'f' : 'm') + o.pitch, o); } catch { } }, shush() { try { speechSynthesis.cancel(); } catch { } },
+    say(text, o = {}) { if (!opts.voice || !window.speechSynthesis) return; try { speechSynthesis.cancel(); utter(text, o.who || (o.f ? 'f' : 'm') + o.pitch, o); clearInterval(api.duck); api.duck = setInterval(() => { const on = speechSynthesis.speaking; level(on ? .42 : .75); if (!on) clearInterval(api.duck); }, 180); } catch { } }, shush() { try { speechSynthesis.cancel(); } catch { } }, // the world steps back while somebody talks
     engine(k, v, f) { if (!eng) return; const t = ac.currentTime; eng.g.gain.setTargetAtTime(v, t, .12); eng.lfo.frequency.setTargetAtTime(k === 'heli' ? 11 + f * 3 : k === 'tank' ? 17 + f * 14 : 26 + f * 40, t, .2); eng.f.frequency.setTargetAtTime(k === 'heli' ? 380 + f * 260 : 260 + f * 500, t, .2); eng.o.frequency.setTargetAtTime(k === 'heli' ? 92 + f * 20 : k === 'tank' ? 31 + f * 26 : 42 + f * 95, t, .15); eng.og.gain.setTargetAtTime(k === 'heli' ? .06 : .3, t, .1); },
     pad(notes, vol = .02) { api.chord = [notes, vol]; if (!pads) return; pads.forEach((p, i) => { p.o.frequency.setTargetAtTime(notes[i] || 110, ac.currentTime, 1.5); p.g.gain.setTargetAtTime(notes[i] ? vol / (1 + i * .35) : 0, ac.currentTime, 2); p.lg.gain.value = vol * .35; }); },
     set rain(v) { if (rain) rain.gain.value = v; }, set slow(s) { if (lp) { lp.frequency.value = 20000 * (.055 ** s); hum.gain.value = .03 + .05 * s; } }, hush() { if (ac) ac.suspend(); try { speechSynthesis.cancel(); } catch { } } }; return api;
