@@ -179,6 +179,13 @@ const World = (() => {
     const o = [l.x, l.y + .12, l.z], u = ray(o, [0, 1, 0], 4.5, {}); if (u && (u.t < 2.4 || l.look === 'bay')) return { k: 'up', y: l.y + .12 + u.t }; if (l.look === 'bulb') for (const d of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]]) { const h = ray([l.x, l.y, l.z], d, 1.1, {}); if (h && h.s.wall) return { k: 'wall', d, t: h.t }; } if (!u && c && !c.open && !c.glassRoof && !hm && l.y < c.h + .2) { const t = c.tile && c.tile[floor(l.z - c.z) * C + floor(l.x - c.x)] <= 0; return { k: 'up', fix: 1, y: c.h + (t ? GAP : 0) }; }
     return u ? { k: 'up', y: l.y + .12 + u.t } : l.y - (l.b || 0) < 3.6 && !l.was && floorAt(l.x, l.z, (l.b || 0) + .2) > (l.b || 0) - .3 ? { k: 'post' } : null;
   }
+  // Before anything is lit: a lamp with nothing above it moves to where there is a ceiling or a wall; only then does it become a standing lamp, beside a wall
+  function settle(c) {
+    if (c.settled) return; c.settled = 1; const th = W.level && W.level.theme; for (const l of c.lamps) { if (l.hide) continue; const s = hold(l, c); if (s && s.k !== 'post') continue; const b = l.b || 0, at = (x, z) => ({ ...l, x, z }), ok = (x, z) => x > c.x + .6 && x < c.x + 23.4 && z > c.z + .6 && z < c.z + 23.4 && abs(floorAt(x, z, b + .2) - b) < .3 && los([l.x, l.y, l.z], [x, l.y, z]); let best = null;
+      for (let r = 1; r < 4.6 && !best; r += .5) for (let i = 0; i < 12; i++) { const a = i * PI / 6, x = l.x + cos(a) * r, z = l.z + sin(a) * r; if (!ok(x, z)) continue; const h = hold(at(x, z), c); if (h && h.k !== 'post') { best = [x, z]; break; } }
+      if (best) { [l.x, l.z] = best; continue; } if (th === 'city' && c.open) { l.hide = 1; continue; }
+      for (const d of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const h = ray([l.x, b + 1, l.z], [d[0], 0, d[1]], 6, {}); if (h && (h.s.wall || h.s.pn) && (!best || h.t < best[2])) best = [l.x + d[0] * (h.t - .4), l.z + d[1] * (h.t - .4), h.t]; } if (best && !near(best[0], best[1], .3).some(q => q.prop || q.y0 < b + 1 && q.y1 > b + .3 && q.x0 < best[0] && q.x1 > best[0] && q.z0 < best[1] && q.z1 > best[1])) { [l.x, l.z] = best; l.look = 'bulb'; } else if (l.look === 'bulb' && c.field) continue; else l.hide = 1; }
+  }
   function dropLamp(c, l) { if (!l.dead) Game.killLamp(c, l); l.gone = 1; c.redraw = 1; for (let i = 0; i < 4; i++) chunk([l.x, l.y, l.z], [rnd(-1, 1), 0, rnd(-1, 1)], [rnd(.1, .4), .07, .14], [.3, .3, .3], { metal: 1 }); }
   function unhang(c) {
     for (const l of c.lamps) if (!l.hide && !l.gone && l.sup) { const s = l.sup, n = s.fix ? 1 : s.k === 'post' ? (floorAt(l.x, l.z, (l.b || 0) + .2) > (l.b || 0) - .3) : s.k === 'wall' ? ray([l.x, l.y, l.z], s.d, s.t + .2, {}) : ray([l.x, l.y + .12, l.z], [0, 1, 0], s.y - l.y + .1, {}); if (!n) dropLamp(c, l); }
@@ -551,7 +558,7 @@ const World = (() => {
   // ---------- baked lighting: every texel asks each lamp "can I see you past the walls?" ----------
 
   function bakeStep(ms) { // a few rows per frame, nearest cell first; returns false when there is nothing to do
-    let c = null; for (const q of W.cells.values()) if (q.bake && (!c || (q.seen && !c.seen) || q === W.cell)) c = q; if (!c) return false; const J = c.bake, t0 = performance.now();
+    let c = null; for (const q of W.cells.values()) if (q.bake && (!c || (q.seen && !c.seen) || q === W.cell)) c = q; if (!c) return false; settle(c); const J = c.bake, t0 = performance.now();
     if (!J.col) { J.col = new Float32Array(LN * LN * 4); J.dir = new Float32Array(LN * LN * 4); J.all = c.st.solids.concat(c.field ? c.rocks.filter(s => !s.stone) : c.rocks); } const bs = J.l * ST, sky = c.open && (c.zone ? c.zone.L.sky : W.sky); if (!J.row) J.walls = J.all.filter(s => s.y1 > bs + 1.05);
     const hidden = (x, y, z, l, a, b, W) => { const X = l.x + a, Z = l.z + b, dx = 1 / (X - x || 1e-9), dy = 1 / (l.y - y), dz = 1 / (Z - z || 1e-9); for (const s of W) { const p = (s.x0 - x) * dx, q = (s.x1 - x) * dx, u = (s.z0 - z) * dz, v = (s.z1 - z) * dz, m = (s.y0 - y) * dy, w = (s.y1 - y) * dy, n = max(min(p, q), min(u, v), min(m, w)), f = min(max(p, q), max(u, v), max(m, w)); if (n < f && f > 0 && n < 1) return true; } return false; };
     const solid = (x, z) => !c.field && (x < c.x + .2 || z < c.z + .2 || x > c.x + C - .2 || z > c.z + C - .2) || low.some(s => x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1), lamps = c.lamps.filter(l => !l.dead), roofs0 = c.open ? J.walls.filter(s => s.y0 > bs + 1.2) : null, bare = !J.walls.length && !lamps.length, A = c.amb || (c.type === 'void' ? [0, 0, 0] : [.05, .055, .07]);
@@ -594,7 +601,7 @@ const World = (() => {
     const x = M[9] - c.x, z = M[11] - c.z, k = z < .5 ? ['x', c.I, c.J] : z > C - .5 ? ['x', c.I, c.J + 1] : x < .5 ? ['z', c.I, c.J] : ['z', c.I + 1, c.J], e = W.edges.get(k.join()); if (!e) return true; const p = M[10] > 3.5 ? e.hi : e.lo; return p.hp[bidx(p, k[0] === 'x' ? M[9] : e.x, M[10], k[0] === 'x' ? e.z : M[11])] > 0;
   }
   function redraw(o) {
-    GFX.into(); o.redraw = 0;
+    if (!o.edge) settle(o); GFX.into(); o.redraw = 0;
     if (o.edge) {
       const [a, b] = sides(o), A = (a && a.style) || GREY, B = (b && b.style) || GREY; drawPanel(o.lo, [[0, .5, A], [.5, 1, B]], SOLID); drawPanel(o.hi, [[0, .5, A], [.5, 1, B]], NOCAST); const X = o.ax === 'x', f = [.09, .10, .11], P_ = (u, y, su, sy, th, c = f, e) => GFX.put(e ? NOCAST : SOLID, BOX, X ? xf(u, y, o.z) : xf(o.x, y, u), X ? [su, sy, th] : [th, sy, su], c, { m: MAT.METAL, e });
       if (!o.shell) for (const d of o.doors) if (!d.gone) { const P = (u, y, ...r) => P_(u, d.y + y, ...r); P(d.u, 2.54, 2.3, .1, .5); P(d.u - 1.04, 1.25, .12, 2.5, .5); P(d.u + 1.04, 1.25, .12, 2.5, .5); P(d.u, .006, 2, .012, .44, [.16, .16, .16]); P(d.u, 2.68, .5, .07, .48, [.25, .9, .5], 1.1); }
@@ -652,11 +659,14 @@ const World = (() => {
       else if (k === 'rack') { b(BOX, 0, h / 2, 0, w, h, d, [.06, .065, .07], metal); for (const s of [-1, 1]) for (let i = 0; i < 7; i++) for (let j = 0; j < 3; j++) { b(BOX, (j - 1) * .78, .25 + i * .27, s * (d / 2 + .01), .7, .2, .02, [.10, .11, .12], metal); b(BOX, (j - 1) * .78 - .25, .25 + i * .27, s * (d / 2 + .025), .03, .03, .01, (i * 7 + j * 3) % 5 < 3 ? [.1, 1, .5] : [.1, .4, 1], { m: MAT.LED, e: 2.2 }); } }
       else drawExtra(p, b, M, w, h, d);
   }
-  function chunks(cam, zn) { // the chunks to show from here, and the ones that may cast a shadow into view
-    const show = [], cast = [], lv = W.level; if (zn) W.level = zn.L; const m = cam.m, far = W.level && W.level.far || 90, cone = cos(min(1.5, cam.fov * .5 * max(1, innerWidth / innerHeight) + .12)), SR = (W.level && W.level.shadow || 46) / 2 + 18;
-    const inView = (x, z, R, h) => { const d = [x - m[9], 0, z - m[11]], l = hypot(d[0], d[2]); if (l < R + h || m[10] > 30) return l < far + R; if (l > far + R) return false; const f = hypot(m[6], m[8]) || 1, c = (-d[0] * m[6] - d[2] * m[8]) / f; return c > l * cone - R * 1.3 || abs(m[7]) > .6; };
-    const give = (o, x, z) => { if (o.redraw || !o.chunk) redraw(o); if (inView(x, z, 17, 6)) show.push(o.chunk); if (hypot(x - m[9], z - m[11]) < SR) cast.push(o.chunk); };
-    for (const c of W.cells.values()) if (c.seen && (!zn || c.zone === zn)) give(c, c.x + C / 2, c.z + C / 2); for (const e of W.edges.values()) if (e.shown && (!zn || sides(e).some(c => c && c.zone === zn && (!c.field || !zn.L.field)))) give(e, e.x + (e.ax === 'x' ? C / 2 : 0), e.z + (e.ax === 'x' ? 0 : C / 2)); W.level = lv; return { show, cast };
+  function chunks(cam, zn, door) { // the chunks to show from here, and the ones that may cast a shadow into view
+    const show = [], wide = [], cast = [], castW = [], lv = W.level; if (zn) W.level = zn.L; const m = cam.m, far = W.level && W.level.far || 90, cone = cos(min(1.5, cam.fov * .5 * max(1, innerWidth / innerHeight) + .12)), wcone = cos(min(2.2, cam.fov * .5 * max(1, innerWidth / innerHeight) + .5)), SR = (W.level && W.level.shadow || 46) / 2 + 18;
+    const inView = (x, z, R, h, cone) => { const d = [x - m[9], 0, z - m[11]], l = hypot(d[0], d[2]); if (l < R + h || m[10] > 30) return l < far + R; if (l > far + R) return false; const f = hypot(m[6], m[8]) || 1, c = (-d[0] * m[6] - d[2] * m[8]) / f; return c > l * cone - R * 1.3 || abs(m[7]) > .6; };
+    // through a door only a wedge of the other side can be seen: door = its four corners over there
+    let gate = null; if (door) { const D = door.map(p => V.norm([p[0] - m[9], 0, p[2] - m[11]])), mid = V.norm(D.reduce((a, b) => V.add(a, b), [0, 0, 0])); gate = { mid, a: Math.max(...D.map(d => Math.acos(clamp(V.dot(d, mid), -1, 1)))), c: [(door[0][0] + door[1][0]) / 2, (door[0][2] + door[1][2]) / 2] }; }
+    const through = (x, z, R) => { if (!gate) return true; const dx = x - m[9], dz = z - m[11], l = hypot(dx, dz), k = hypot(x - gate.c[0], z - gate.c[1]); if (k < R) return true; if (l < R) return false; return Math.acos(clamp((dx * gate.mid[0] + dz * gate.mid[2]) / l, -1, 1)) < gate.a + Math.asin(min(1, R / l)) + .04; };
+    const give = (o, x, z) => { if (o.redraw || !o.chunk) redraw(o); if (!o.chunk.at) o.chunk.at = [x, z]; if (inView(x, z, 17, 6, cone) && through(x, z, 17)) show.push(o.chunk); if (inView(x, z, 21, 6, wcone) && through(x, z, 25)) wide.push(o.chunk); const d = hypot(x - m[9], z - m[11]); if (d < SR) cast.push(o.chunk); if (d < SR + 8) castW.push(o.chunk); };
+    for (const c of W.cells.values()) if (c.seen && (!zn || c.zone === zn)) give(c, c.x + C / 2, c.z + C / 2); for (const e of W.edges.values()) if (e.shown && (!zn || sides(e).some(c => c && c.zone === zn && (!c.field || !zn.L.field)))) give(e, e.x + (e.ax === 'x' ? C / 2 : 0), e.z + (e.ax === 'x' ? 0 : C / 2)); W.level = lv; const near = c => hypot(c.at[0] - m[9], c.at[1] - m[11]); show.wide = wide.sort((a, b) => near(a) - near(b)); cast.wide = castW; return { show, cast };
   }
   function draw(time, cam) {
     const G = GFX.put, m = cam.m, r = chunks(cam, W.zone), vis = (x, z) => { const c = cellAt(x, z); return c && c.seen && (SPAN < 100 || c.zone !== W.zone || hypot(x - m[9], z - m[11]) < 75); };
