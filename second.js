@@ -127,5 +127,5 @@ MISSIONS.push(
     },
   });
 Object.assign(Story, {
-  warRide(k) { if (Player.veh) return []; return War.rides.filter(r => r.v && !r.v.dead && (!k || r.k === k)).slice(0, 2).map(r => ({ p: V.add(r.v.p, [0, r.v.h + .6, 0]), n: vehName(r.v) })); },
+  warRide(k) { if (Player.veh) return []; return War.rides.filter(r => r.v && !r.v.dead && (!k || r.k === k)).slice(0, 2).map(r => ({ p: V.add(r.v.p, [0, min(r.v.h, 2.6) + .6, 0]), n: vehName(r.v) })); },
 });

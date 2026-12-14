@@ -1,10 +1,11 @@
 'use strict';
 /* menu.js — the title and pause menus: choosing a side, replaying missions, options. Every page works with mouse, keyboard and controller. */
+const GIFT = { to: '', from: '', text: '' }; // a present? Fill these in, and the title page says so
 const Menu = {
   page: 'main',
   show(id) { this.page = id; for (const p of document.querySelectorAll('#menu .page')) p.hidden = p.id !== 'p-' + id; if (id === 'main') this.main(); if (id === 'missions') this.missions(); if (id === 'battles') Battles.list(); if (id === 'perks') Perks.list(); $('menu').scrollTop = 0; const p = $('p-' + id), b = p.querySelector('[autofocus]:not([hidden])') || p.querySelector('button:not([hidden])'); if (b) b.focus({ preventScroll: true }); },
   main() {
-    const on = Game.mode !== 'menu', s = Story.save, n = MISSIONS.length, some = s.at > 0 || s.kit || Object.keys(s.jobs).length, t = (id, v) => { $(id).hidden = !v; }; t('cont', !on && some && s.at < n); t('go', 1); $('go').textContent = on ? 'Resume' : some ? 'New story' : 'Play'; $('go').classList.toggle('ghost', !on && some && s.at < n); t('mis', !on && (s.at > 0 || Object.keys(s.ends).length)); t('endless', !on); t('btl', !on); t('quit', on); t('mapb', on && Game.story); t('lead', !on);
+    const on = Game.mode !== 'menu', s = Story.save, n = MISSIONS.length, some = s.at > 0 || s.kit || Object.keys(s.jobs).length, t = (id, v) => { $(id).hidden = !v; }; t('cont', !on && some && s.at < n); t('go', 1); $('go').textContent = on ? 'Resume' : some ? 'New story' : 'Play'; $('go').classList.toggle('ghost', !on && some && s.at < n); t('mis', !on && (s.at > 0 || Object.keys(s.ends).length)); t('endless', !on); t('btl', !on); t('quit', on); t('mapb', on && Game.story); t('lead', !on); $('gift').textContent = on ? '' : [FESTIVE ? `Merry Christmas${GIFT.to ? ', ' + GIFT.to : ''}.` : GIFT.to ? `For ${GIFT.to}.` : '', GIFT.text, GIFT.from ? `From ${GIFT.from}.` : ''].filter(Boolean).join(' ');
     if (some && s.at < n) $('cont').textContent = `Continue: ${Story.t(MISSIONS[s.at].title)}`; $('where').textContent = on ? Game.story ? `${Story.M.floor}. ${Story.t(Story.M.title)}` : War.on ? War.cfg.name : `Endless, area ${World.depth + 1}` : '';
   },
   missions() {

@@ -31,6 +31,7 @@ const World = (() => {
   let NX = 0, NZ = 0, N2 = 0, PN = 0, P2 = 0, LW = 0, tiers = false, hm = null, hmax = 0; // hm: terrain heights on a 1 m grid, or null for flat
   const W = { solids: [], props: [], loose: [], debris: [], fallers: [], rigs: [], level: null, sky: null, land: null, zones: null, zone: null, gates: null, beyond: null, cells: new Map(), edges: new Map(), ver: 0, depth: 0, shifts: 0, cell: null, dirty: false };
   let ox = 0, oz = 0; // world position of the window's corner
+  let cellUid = 0, pass = 0;
   let ZG = null; // several dreams side by side in one grid: which cell belongs to which (see rifts.js)
   const zoneAt = (x, z) => ZG ? ZG[clamp(floor((z - oz) / C), 0, SPAN / C - 1) * (SPAN / C) + clamp(floor((x - ox) / C), 0, SPAN / C - 1)] || null : null, hilly = (x, z) => { if (!hm || !ZG) return !!hm; const q = zoneAt(x, z); return !!(q && q.L.hills); };
   const setZone = z => { W.zone = z; W.level = z.L; W.sky = z.L.sky || null; W.land = z.land || null; }, rect = () => W.zones ? W.zones[0] : { x0: ox, z0: oz, x1: ox + SPAN, z1: oz + SPAN };
@@ -282,24 +283,43 @@ const World = (() => {
   }
 
   // Re-derives navigation from solids; runs after anything moves or breaks.
+  // Everything is worked out afresh only for a new place. After that each solid remembers what it looked like the last time,
+  // and only the 8 m blocks around those that came, went or changed are done again.
+  const BK = 16, seenS = new Set(); let gridOf = '';
+  const bar = s => s.glass ? 2 : s.deck ? 3 : s.step ? 4 : s.ride ? 5 : s.door && bothReady(s.door.e) ? 6 : 1;
   function refresh() {
-    for (let i = 0; i < N2; i++) if (lists[i].length) lists[i].length = 0; walk.fill(2); hgt.fill(3); deck.fill(0); stair.fill(0); strB.fill(0); W.dirty = false; tiers = false; const R = .22, w2 = C / CS;
-    for (const c of W.cells.values()) { const a = (c.x - ox) / CS, b = (c.z - oz) / CS; if (a < 0 || b < 0 || a >= NX || b >= NZ) continue; for (let j = b; j < b + w2; j++) for (let i = a; i < a + w2; i++) { const k = j * NX + i; walk[k] = 0; ny[k] = hm ? terr(ox + (i + .5) * CS, oz + (j + .5) * CS) : 0; hgt[k] = c.h + (c.tile && c.tile[((j - b) >> 1) * C + ((i - a) >> 1)] <= 0 ? GAP : 0); } }
-    for (const s of W.solids) if (s.deck || s.step) { // upper floors and flights of steps
-      const l = Math.round(s.y1 / ST), i0 = max(0, Math.ceil((s.x0 - ox) / CS - .5)), i1 = min(NX - 1, floor((s.x1 - ox) / CS - .5)), j0 = max(0, Math.ceil((s.z0 - oz) / CS - .5)), j1 = min(NZ - 1, floor((s.z1 - oz) / CS - .5));
-      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = j * NX + i; if (s.step) { const u = min(NL - 1, floor((s.y0 + .05) / ST)), n = max(0, u) * N2 + k; tiers = true; stair[k] = 1; if (u > 0 && !deck[n]) { deck[n] = 1; walk[n] = 0; ny[n] = u * ST; } ny[n] = max(ny[n], s.y1); for (let b = max(0, j - 1); b <= min(NZ - 1, j + 1); b++) for (let a = max(0, i - 1); a <= min(NX - 1, i + 1); a++) strB[b * NX + a] = 1; } else if (l > 0 && l < NL) { tiers = true; const n = l * N2 + k; walk[n] = 0; ny[n] = deck[n] ? max(ny[n], l * ST) : l * ST; deck[n] = 1; } }
+    W.dirty = false; let sig = [ox, oz, NX, hm ? 1 : 0].join(); for (const c of W.cells.values()) sig += '|' + (c.uid || (c.uid = ++cellUid)); const nb = Math.ceil(NX / BK); let full = sig !== gridOf || !seenS.size, t = false; const hot = full ? null : new Uint8Array(nb * nb); gridOf = sig;
+    const touch = q => { for (let j = max(0, gi(q[2] - oz) - 2) >> 4; j <= min(NZ - 1, gi(q[3] - oz) + 2) >> 4; j++) for (let i = max(0, gi(q[0] - ox) - 2) >> 4; i <= min(NX - 1, gi(q[1] - ox) + 2) >> 4; i++) hot[j * nb + i] = 1; }, now = ++pass;
+    for (const s of W.solids) { if (s.deck || s.step) t = true; const k = bar(s), q = s.was; if (!q || q[0] !== s.x0 || q[1] !== s.x1 || q[2] !== s.z0 || q[3] !== s.z1 || q[4] !== s.y0 || q[5] !== s.y1 || q[6] !== k || !seenS.has(s)) { const was = s.was; s.was = [s.x0, s.x1, s.z0, s.z1, s.y0, s.y1, k]; if (!full) { if (was && seenS.has(s)) touch(was); touch(s.was); } seenS.add(s); } s.pass = now; }
+    for (const s of seenS) if (s.pass !== now) { if (!full) touch(s.was); seenS.delete(s); } if (t && !tiers) full = true;
+    if (full) { tiers = t; rebuild(0, 0, NX - 1, NZ - 1, W.solids); } else {
+      let n = 0; for (const h of hot) n += h; if (n > nb * nb * .4) rebuild(0, 0, NX - 1, NZ - 1, W.solids);
+      else if (n) for (let j = 0; j < nb; j++) for (let i = 0; i < nb; i++) if (hot[j * nb + i]) { const i0 = i * BK; while (i + 1 < nb && hot[j * nb + i + 1]) i++; const j0 = j * BK, i1 = min(NX, (i + 1) * BK) - 1, j1 = min(NZ, j0 + BK) - 1, x0 = ox + i0 * CS - 1, x1 = ox + (i1 + 1) * CS + 1, z0 = oz + j0 * CS - 1, z1 = oz + (j1 + 1) * CS + 1; rebuild(i0, j0, i1, j1, W.solids.filter(s => s.x1 > x0 && s.x0 < x1 && s.z1 > z0 && s.z0 < z1)); }
     }
-    for (const s of W.solids) {
-      const x0 = s.x0 - ox, x1 = s.x1 - ox, z0 = s.z0 - oz, z1 = s.z1 - oz;
-      for (let j = max(0, gi(z0)); j <= min(NZ - 1, gi(z1)); j++) for (let i = max(0, gi(x0)); i <= min(NX - 1, gi(x1)); i++) lists[j * NX + i].push(s);
-      if (s.glass || s.deck || s.step || s.ride || (s.door && bothReady(s.door.e))) continue;
-      for (let l = 0; l < (tiers ? NL : 1); l++) {
-        const b = l ? l * ST : hm ? terr((s.x0 + s.x1) / 2, (s.z0 + s.z1) / 2) : 0; if (s.y0 > b + 1.8 || s.y1 < b + .36) continue; const v = s.y1 <= b + 1.12 ? 1 : 2, o = l * N2;
-        for (let j = max(0, gi(z0 - R)); j <= min(NZ - 1, gi(z1 + R)); j++) for (let i = max(0, gi(x0 - R)); i <= min(NX - 1, gi(x1 + R)); i++) { const x = (i + .5) * CS, z = (j + .5) * CS; if (x > x0 - R && x < x1 + R && z > z0 - R && z < z1 + R) walk[o + j * NX + i] = max(walk[o + j * NX + i], v); }
-      }
-    }
+    const w2 = C / CS; for (const c of W.cells.values()) { if (!full && !c.tile && c.hWas === c.h) continue; c.hWas = c.h; const a = (c.x - ox) / CS, b = (c.z - oz) / CS; if (a < 0 || b < 0 || a >= NX || b >= NZ) continue; for (let j = 0; j < w2; j++) for (let i = 0; i < w2; i++) hgt[(b + j) * NX + a + i] = c.h + (c.tile && c.tile[(j >> 1) * C + (i >> 1)] <= 0 ? GAP : 0); }
     W.ver++;
   }
+  function rebuild(I0, J0, I1, J1, S) { // the grid squares from (I0, J0) to (I1, J1), given the solids that can matter there
+    const R = .22, w2 = C / CS, all = I0 === 0 && J0 === 0 && I1 === NX - 1 && J1 === NZ - 1; if (all) { walk.fill(2); hgt.fill(3); deck.fill(0); stair.fill(0); strB.fill(0); }
+    for (let j = J0; j <= J1; j++) { const a = j * NX + I0, b = j * NX + I1 + 1; for (let k = a; k < b; k++) if (lists[k].length) lists[k].length = 0; if (!all) { stair.fill(0, a, b); strB.fill(0, a, b); for (let l = 0; l < NL; l++) { walk.fill(2, l * N2 + a, l * N2 + b); deck.fill(0, l * N2 + a, l * N2 + b); } } }
+    for (const c of W.cells.values()) { const a = (c.x - ox) / CS, b = (c.z - oz) / CS; if (a < 0 || b < 0 || a >= NX || b >= NZ) continue; for (let j = max(b, J0); j < min(b + w2, J1 + 1); j++) for (let i = max(a, I0); i < min(a + w2, I1 + 1); i++) { const k = j * NX + i; walk[k] = 0; ny[k] = hm ? terr(ox + (i + .5) * CS, oz + (j + .5) * CS) : 0; } }
+    for (const s of S) if (s.deck || s.step) { // upper floors and flights of steps
+      const l = Math.round(s.y1 / ST), i0 = max(I0, Math.ceil((s.x0 - ox) / CS - .5)), i1 = min(I1, floor((s.x1 - ox) / CS - .5)), j0 = max(J0, Math.ceil((s.z0 - oz) / CS - .5)), j1 = min(J1, floor((s.z1 - oz) / CS - .5));
+      if (s.step) for (let b = max(J0, Math.ceil((s.z0 - oz) / CS - .5) - 1); b <= min(J1, floor((s.z1 - oz) / CS - .5) + 1); b++) for (let a = max(I0, Math.ceil((s.x0 - ox) / CS - .5) - 1); a <= min(I1, floor((s.x1 - ox) / CS - .5) + 1); a++) strB[b * NX + a] = 1;
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = j * NX + i; if (s.step) { const u = min(NL - 1, floor((s.y0 + .05) / ST)), n = max(0, u) * N2 + k; stair[k] = 1; if (u > 0 && !deck[n]) { deck[n] = 1; walk[n] = 0; ny[n] = u * ST; } ny[n] = max(ny[n], s.y1); } else if (l > 0 && l < NL) { const n = l * N2 + k; walk[n] = 0; ny[n] = deck[n] ? max(ny[n], l * ST) : l * ST; deck[n] = 1; } }
+    }
+    for (const s of S) {
+      const x0 = s.x0 - ox, x1 = s.x1 - ox, z0 = s.z0 - oz, z1 = s.z1 - oz;
+      for (let j = max(J0, gi(z0)); j <= min(J1, gi(z1)); j++) for (let i = max(I0, gi(x0)); i <= min(I1, gi(x1)); i++) lists[j * NX + i].push(s);
+      if (s.was[6] !== 1) continue;
+      for (let l = 0; l < (tiers ? NL : 1); l++) {
+        const b = l ? l * ST : hm ? terr((s.x0 + s.x1) / 2, (s.z0 + s.z1) / 2) : 0; if (s.y0 > b + 1.8 || s.y1 < b + .36) continue; const v = s.y1 <= b + 1.12 ? 1 : 2, o = l * N2;
+        for (let j = max(J0, gi(z0 - R)); j <= min(J1, gi(z1 + R)); j++) for (let i = max(I0, gi(x0 - R)); i <= min(I1, gi(x1 + R)); i++) { const x = (i + .5) * CS, z = (j + .5) * CS; if (x > x0 - R && x < x1 + R && z > z0 - R && z < z1 + R) walk[o + j * NX + i] = max(walk[o + j * NX + i], v); }
+      }
+    }
+  }
+  // For tests: is the piecewise result the same as starting over?
+  const gridTest = () => { refresh(); const a = [walk, deck, ny, stair, strB, hgt].map(q => q.slice()), n = lists.map(l => l.length); gridOf = ''; refresh(); const b = [walk, deck, ny, stair, strB, hgt].map((q, i) => { let d = 0; for (let k = 0; k < q.length; k++) if (q[k] !== a[i][k] && !(i === 2 && walk[k] === 2)) d++; return d; }); return [...b, lists.filter((l, i) => l.length !== n[i]).length]; };
   const near = (x, z, r) => { const out = []; for (let j = max(0, gi(z - r - oz)); j <= min(NZ - 1, gi(z + r - oz)); j++) for (let i = max(0, gi(x - r - ox)); i <= min(NX - 1, gi(x + r - ox)); i++) for (const s of lists[j * NX + i]) if (!s.gone && !(s.door && s.door.o > .3) && !out.includes(s)) out.push(s); return out; };
 
   // ---------- ray casts (3D boxes, accelerated by the nav grid) ----------
@@ -652,5 +672,5 @@ const World = (() => {
   const power = () => { const a = new Float32Array(256), n = SPAN / C; for (const c of W.cells.values()) a[mod(c.J, n) * n + mod(c.I, n)] = c.now || 0; return a; };
 
   Object.defineProperties(W, Object.getOwnPropertyDescriptors({ get walk() { return walk; }, get vis() { return vis; }, set vis(v) { vis = v; }, get NX() { return NX; }, get NZ() { return NZ; }, get N2() { return N2; }, get ox() { return ox; }, get oz() { return oz; }, get PN() { return PN; }, get P2() { return P2; }, get NA() { return N2 * NL; }, get SPAN() { return SPAN; }, get hm() { return hm; }, get tiers() { return tiers; } })); size(3);
-  return Object.assign(W, { begin, follow, refresh, ray, los, near, ceil, cellAt, computeVis, flood, ci, cx, cz, cy, pi, px, pz, py, pnode, links, load, loadStep, main: () => [...W.cells.values()].filter(c => !W.zones || c.zone === W.zones[0]), zoneAt, setZone, rect, chunks, floorAt, slope, addRig, dropRig, addProp, setSolid, terr, refreshNow: refresh, nearestFree, sink, hold, pathOK, canShove, ways, shoveDir, shove, finalBox, breakProp, hurtProp, breakGlass, propXf, moveBody, roof, update, kickLoose, lightAt, draw, power, blast, hitBlock, hitCeil, breakDoor, chunk, merge, box, floor: ground, edgesOf, sides, bothReady, openEdge, mutate, within, CS });
+  return Object.assign(W, { begin, follow, refresh, ray, los, near, ceil, cellAt, computeVis, flood, ci, cx, cz, cy, pi, px, pz, py, pnode, links, load, loadStep, main: () => [...W.cells.values()].filter(c => !W.zones || c.zone === W.zones[0]), zoneAt, setZone, rect, chunks, floorAt, slope, addRig, dropRig, addProp, setSolid, terr, refreshNow: refresh, gridTest, nearestFree, sink, hold, pathOK, canShove, ways, shoveDir, shove, finalBox, breakProp, hurtProp, breakGlass, propXf, moveBody, roof, update, kickLoose, lightAt, draw, power, blast, hitBlock, hitCeil, breakDoor, chunk, merge, box, floor: ground, edgesOf, sides, bothReady, openEdge, mutate, within, CS });
 })();
