@@ -506,7 +506,8 @@ const World = (() => {
   // Axis-separated box movement with step-up. b: {p:[x,y,z] feet, v, r, h, ground}
   function moveBody(b, dt, onGlass) {
     let list = near(b.p[0], b.p[2], b.r + 1 + hypot(b.v[0], b.v[2]) * dt); const was = b.ground, zn = ZG && zoneAt(b.p[0], b.p[2]);
-    const test = () => list.find(s => !s.gone && b.p[0] + b.r > s.x0 && b.p[0] - b.r < s.x1 && b.p[2] + b.r > s.z0 && b.p[2] - b.r < s.z1 && b.p[1] + b.h > s.y0 && b.p[1] < s.y1 - .001);
+    // a railing stops the middle of you, not a shoulder, and only if you stand on its floor: on the stairs below it your head goes past
+    const rad = s => s.rail ? min(b.r, .14) : b.r, test = () => list.find(s => !s.gone && !(s.rail && b.p[1] < s.y0 - .9) && b.p[0] + rad(s) > s.x0 && b.p[0] - rad(s) < s.x1 && b.p[2] + rad(s) > s.z0 && b.p[2] - rad(s) < s.z1 && b.p[1] + b.h > s.y0 && b.p[1] < s.y1 - .001);
     for (const a of [0, 2]) {
       const step = clamp(b.v[a] * dt, -1.2, 1.2); b.p[a] += step; let s = test(), guard = 0;
       while (s && guard++ < 6) {
@@ -516,7 +517,7 @@ const World = (() => {
         if (!b.ground && !b.mech && b.h > 1.1 && rise < .6) { // tuck the legs up to dive through a window
           const y = b.p[1], h = b.h; b.h = 1.05; if (rise > 0) b.p[1] = s.y1; if (!test()) { b.lift = (b.lift || 0) + max(0, rise); s = null; break; } b.p[1] = y; b.h = h;
         }
-        const lo = a ? s.z0 : s.x0, hi = a ? s.z1 : s.x1; b.p[a] = (step > 0 || (step === 0 && b.p[a] < (lo + hi) / 2)) ? lo - b.r - .001 : hi + b.r + .001; b.hit = abs(b.v[a]); b.v[a] = 0; s = test();
+        const lo = a ? s.z0 : s.x0, hi = a ? s.z1 : s.x1; b.p[a] = (step > 0 || (step === 0 && b.p[a] < (lo + hi) / 2)) ? lo - rad(s) - .001 : hi + rad(s) + .001; b.hit = abs(b.v[a]); b.v[a] = 0; s = test();
       }
     }
     b.p[1] += b.v[1] * dt; b.ground = false; const s = test();

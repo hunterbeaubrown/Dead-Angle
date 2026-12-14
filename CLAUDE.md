@@ -25,6 +25,7 @@ every change. Names for the title page go into `GIFT` at the top of menu.js.
 |---|---|
 | maths.js | maths (V, xf...), material and mesh numbers; also used by the worker |
 | gfx.js | WebGL2 instanced renderer, skinned models, materials, sky |
+| quality.js | graphics presets and settings; the automatic mode that watches the frame rate |
 | models.js, sculptor.js | realistic people, hands and guns, sculpted from shapes in background workers; outfits in `LOOKS` |
 | guns.js | guns, pickups |
 | areas.js, places.js | indoor area types; outdoor places |
@@ -37,6 +38,9 @@ every change. Names for the title page go into `GIFT` at the top of menu.js.
 | war.js | battles between two armies: posts with flags, soldiers (`Trooper`), tanks and striders (`Armor`), the deploy screen, kits |
 | perks.js | experience, ranks, perks |
 | story.js | building blocks for missions (`Mods`), side jobs (`Jobs`), upgrades (`UPS`), dialogue, radio, saving, the `Story` runner |
+| limbo.js | deaths that matter: threads, and the walk through limbo when they run out (`Limbo`) |
+| voice.js | the soldiers' voices, made from nothing: a throat with five resonances, then a helmet radio (`Voice`). Only words in `WORDS` can be said |
+| climb.js | vaulting and mantling (`Climb`) |
 | city.js | the rainy night city: streets, shops, flats, towers; `district()`, `crown()` |
 | rifts.js | doors that lead into a stranger's dream |
 | heist.js | the story itself: `CAST`, `SCRIPT`, `MISSIONS`, `ENDINGS`, and the map screen |
@@ -65,6 +69,10 @@ They are not loaded. Some hooks for them remain in game.js (`Player.B`, `L.own`)
 - Speed on big maps: never loop over the whole navigation grid per frame or per enemy. `World.refresh` redoes only the blocks that changed (`gridCheck()` tests that),
   `World.flood` takes an `aim` so that it searches towards its goal, `World.askVis` works out what a squad can see a few rows per frame.
 - Draw with `GFX.put(layer, mesh, M, size, col, {m,a,e,add,t})`.
+- Nothing that stands still is drawn piece by piece: it is poured into one chunk per cell (`GFX.seal`), and its shadow is kept. Things that move go through `GFX.put` every frame; keep those few.
+- `Gait` (ai.js) says where a foot is while walking; a foot on the ground must not slide. `viewElbow` (guns.js) hangs the player's elbows from a shoulder.
+- New lines for soldiers (`LINES`): add missing words to `WORDS` in voice.js, or the browser's voice is used for that line.
+- Scripts share globals: two functions with the same name silently replace each other. `tools/dupes.py` finds them.
 - Enemies are fought with cover, flanking and suppression; nothing may float, and no route may dead-end.
 - Anything shown on screen must be reachable with a controller: menus carry `data-nav`, back buttons `data-back`; key names in tips use `{e}`-style marks or `<kbd>`, which pad.js translates.
 
@@ -83,6 +91,11 @@ They are not loaded. Some hooks for them remain in game.js (`Player.B`, `L.own`)
 - `bot(60,{fresh:1})` plays Endless (call `Story.hang();Game.story=0;Game.start('office')` first).
 - One call longer than about 45 s of real time fails. `mission()` switches saving off until the page is reloaded.
 
+**Without the browser pane:** `python tools/lab.py job.js` runs the game in an invisible Edge window with the real graphics card, loads all test tools, runs the job and
+prints what it returns; `await shot('name')` saves a picture. This is the quickest way to test (menus need the pane). `tools/look.js` makes contact sheets
+(`lookAt`, `grid`, `stairsShow('hotel')`, `roomsShow('city')`), `tools/perf.js` measures frames (`perf(10)`, `trial()`).
+Bots cannot drive a walker (side job `walker`) or blow up the tanks in `fuel`; both were checked by hand-written tests and work.
+
 `tools/patch.ps1` applies several exact replacements at once.
 
 ## Git
@@ -92,13 +105,14 @@ They are not loaded. Some hooks for them remain in game.js (`Player.B`, `L.own`)
 - There is no remote: nothing is uploaded to GitHub. The commit identity is a local placeholder, so no private email is stored.
 
 ## Versions
-`versions/v1` to `v7` are snapshots of each published version (v5 and v6 = 2026-12-13, v7 = 2026-12-14). They are history: do not edit them, and leave
+`versions/v1` to `v8` are snapshots of each published version (v5 and v6 = 2026-12-13, v7 and v8 = 2026-12-14). They are history: do not edit them, and leave
 them out of searches. Add a new one whenever a version is published.
 
 ## Open points
-- The owner played version 6 and liked it. Nobody has played Part Two, the battles or the space battle by hand yet: difficulty, pace and length were only tested by bots, which cannot die and mostly went on foot.
+- The owner played some of version 7 and asked for version 8: faster, cleaner buildings, threads and limbo, climbing, arms and walking, plane wreck, voices, space deploy screen. Nobody has played Part Two, the battles or the space battle by hand yet: difficulty, pace and length were only tested by bots, which cannot die and mostly went on foot.
 - The controller was tested with a pretend one, not a real pad or an Xbox. Frame rate on an Xbox is unknown; the picture sharpness adapts by itself, and "Best graphics" can be turned off.
-- Voices use the browser's speech; quality varies, Edge usually has the best.
+- Story voices use the browser's speech; quality varies, Edge usually has the best. Soldiers have their own (voice.js): Windows' speech recogniser understood 79 of 80 lines, 72 of 80
+  through the helmet radio, choosing from the list of all lines. Nobody has judged by ear yet whether they sound good; there is a switch in Options.
 
 ## Ideas for directions
 - Bring back Magda's house from `shelf/` as an edited mission.

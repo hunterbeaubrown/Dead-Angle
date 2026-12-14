@@ -44,7 +44,8 @@ const halls = L => { const H = L.hall; return World.main().filter(c => !c.field 
 const inHall = (L, f = () => 1) => farCells(center(L.home), c => halls(L).includes(c) && f(c));
 const stepOf = (S, f) => { const k = S.steps; S.steps = []; f(); const s = S.steps[0]; S.steps = k; if (s.on) s.on(); return { d: s.d, at: s.at, ok: s.ok, tick: s.tick }; }; // a puzzle that is a side job
 const facing = (p, q) => atan2(-(q[0] - p[0]), -(q[2] - p[2]));
-const beside = (p, d = 1.6) => { for (let i = 0; i < 16; i++) { const a = i * .9, x = p[0] + cos(a) * d, z = p[2] + sin(a) * d, k = World.ci(x, z, p[1] + .2); if (!World.walk[k] && abs(World.cy(k) - p[1]) < .6) return [x, World.cy(k), z]; } return p; };
+// a free spot next to p: first where you can see it from p (so not behind a wall), closer in if need be, then anywhere
+const beside = (p, d = 1.6) => { for (const [k, see] of [[1, 1], [.6, 1], [1, 0]]) for (let i = 0; i < 16; i++) { const a = i * .9, x = p[0] + cos(a) * d * k, z = p[2] + sin(a) * d * k, q = World.ci(x, z, p[1] + .2); if (!World.walk[q] && abs(World.cy(q) - p[1]) < .6 && (!see || World.los([p[0], p[1] + 1, p[2]], [x, p[1] + 1, z]))) return [x, World.cy(q), z]; } return p; };
 function seat(p, yaw) { World.addRig({ x: p[0], z: p[2], p, draw() { const M = xf(p[0], p[1], p[2], yaw), b = (x, y, z, a, h, d, c, m) => GFX.put(SOLID, RBOX, xfMul(M, xf(x, y, z)), [a, h, d], c, { m: m || MAT.LEATHER }), c = [.10, .06, .045]; b(0, .30, .02, .72, .22, .66, c); b(0, .74, .34, .72, .86, .2, c); for (const s of [-1, 1]) b(s * .40, .44, .02, .15, .34, .70, c); b(0, .1, .02, .6, .18, .5, [.05, .05, .05], MAT.METAL); } }, World.cellAt(p[0], p[2])); }
 const gunHere = (k, p) => Game.putItem(k, [p[0], p[1] + .05, p[2]], { ammo: GUNS[k].mag, res: GUNS[k].mag * (GUNS[k].rounds || 3) });
 const T = (crew, mark) => ({ crew, mark });
