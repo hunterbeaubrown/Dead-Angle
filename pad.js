@@ -25,8 +25,8 @@ const Pad = {
     if (Game.talk) { this.clear(); const T = Game.talk; if (T.pad) { T.cur = T.cur || 0; if (dirs[2] || dirs[1]) T.cur = mod(T.cur - 1, 10); if (dirs[3] || dirs[0]) T.cur = mod(T.cur + 1, 10); if (hit(0)) T.type(T.cur); else if (hit(2)) T.type(-1); else if (hit(1)) Story.hang(); if (Game.talk) Story.show(); } else if (hit(0) || hit(2)) Story.next(); else if (dirs[0]) Story.move(-1); else if (dirs[1]) Story.move(1); else if (hit(1) && T.menu && T.esc !== 0) Story.hang(); return; }
     if (hit(8) && Game.map) { Game.map(1); return; }
     // ---------- moving ----------
-    const V_ = P.veh, buggy = V_ && V_.k !== 'heli' && V_.k !== 'fighter', M = P.mech; this.hold('KeyW', L[1] < -.35); this.hold('KeyS', L[1] > .35); this.hold('KeyA', L[0] < -.35); this.hold('KeyD', L[0] > .35);
-    if (V_) { this.hold('Space', B[0]); this.hold(buggy ? 'ShiftLeft' : 'KeyC', B[1] || (buggy && B[10])); if (hit(2)) press('KeyE'); if (hit(11) || hit(3)) press('KeyV'); if (hit(4)) press('KeyQ'); this.run = 0; }
+    const V_ = P.veh, buggy = V_ && V_.k !== 'heli' && !V_.ship, M = P.mech; this.hold('KeyW', L[1] < -.35); this.hold('KeyS', L[1] > .35); this.hold('KeyA', L[0] < -.35); this.hold('KeyD', L[0] > .35);
+    if (V_) { this.hold('Space', B[0]); this.hold(buggy || V_.ship ? 'ShiftLeft' : 'KeyC', B[1] || ((buggy || V_.ship) && B[10])); if (V_.ship) this.hold('KeyC', B[5]); if (hit(2)) press('KeyE'); if (hit(11) || hit(3)) press('KeyV'); if (hit(4)) press('KeyQ'); this.run = 0; }
     else {
       if (hit(0)) { press('Space'); this.low = 0; } if (up(0)) release('Space'); if (hit(10)) { this.run = !this.run; if (this.run) this.low = 0; } if (this.mag < .4 || L[1] > -.2 || B[6]) this.run = 0; this.hold('ShiftLeft', this.run);
       if (hit(1)) { if (P.sprint || hypot(P.v[0], P.v[2]) > 5.2) { this.crouchT = .25; this.low = 0; } else this.low = !this.low; this.run = 0; } this.crouchT -= dt; this.hold('KeyC', this.low || this.crouchT > 0);

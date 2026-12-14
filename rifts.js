@@ -36,7 +36,7 @@ const Rifts = {
   },
   end(z, s) { const M = xf(...s.p, s.yaw); return { z, c: s.c, p: s.p, yaw: s.yaw, M, X: M.slice(0, 3), Z: M.slice(6, 9), wall: s.wall }; },
   build(S, L) {
-    this.ends = []; this.list = []; this.told = {}; this.near0 = 0; if (!World.zones) return; World.beyond = P => { const E = this.facing(P); return E && { zone: E.f.z, cell: E.f.c }; }; World.home0 = L.home; const Z = World.zones, used = [center(L.home), ...(S.door ? [S.door.p] : [])];
+    this.ends = []; this.list = []; this.told = {}; this.near0 = 0; if (!World.zones || L.own) return; World.beyond = P => { const E = this.facing(P); return E && { zone: E.f.z, cell: E.f.c }; }; World.home0 = L.home; const Z = World.zones, used = [center(L.home), ...(S.door ? [S.door.p] : [])];
     const chain = Z.map((z, i) => [z, Z[i + 1]]).filter(q => q[1]); if (Z.length > 2) chain.push([Z[Z.length - 1], Z[0]]);
     for (const [a, b] of chain) { const s = this.spot(a, used), t = s && this.spot(b, used); if (!t) continue; used.push(center(s.c), t.p); this.hang(this.end(a, s), this.end(b, t)); }
     for (const z of Z.slice(1)) this.furnish(S, z);

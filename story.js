@@ -167,7 +167,7 @@ const Story = {
     const y = this.M, L0 = y.make(this), L = Rifts.join(L0, (y.rifts ? y.rifts(this) : []).map(k => Rifts.pocket(k))), st = y.stages && y.stages[this.stage]; Object.assign(this, { steps: [], si: 0, rides: [], jobs: [], door: null, collapse: 0, over: 0, relic: null, skipRide: 0, radioQ: [], cp: null, track: null, quakeT: 40, case_: null, clock: 0, going: 0 }); $('subs').textContent = ''; Game.story = 1; this.mood(L);
     L.title = this.t((st || y).title); L.sub = this.t((st || y).sub); L.hold = this.quick ? 0 : this.stage ? 1.8 : 4.2; L.ready = () => {
       const c = L.home = World.cellAt(L.start[0] * C + 12, L.start[1] * C + 12), q = some(c, 'in')[0], a = q ? ground(q.p) : freeAt(c, 0), P = Player; P.reset(a[0], a[2], 0); P.p[1] = World.cy(World.ci(a[0], a[2], a[1] + .2)); this.equip(this.kit); if (L.hall) crown(L, this.M.crown || {}); const h = L.hall ? [(L.hall.I + L.hall.w / 2) * C, 0, (L.hall.J + L.hall.h / 2) * C] : [L0.n * C / 2, 0, L0.n * C / 2]; P.yaw = atan2(-(h[0] - P.p[0]), -(h[2] - P.p[2]));
-      y.plan(this, L); Rifts.build(this, L); if (y.jobs) for (const j of y.jobs(this, L)) if (j) { const R = y.rewards[j.id]; this.jobs.push(Object.assign(j, { name: this.t(R.name), had: this.save.jobs[j.id], gives: R.up })); } if (!y.stages) this.garrison(L); this.mark(); this.start();
+      y.plan(this, L); Rifts.build(this, L); if (y.jobs) for (const j of y.jobs(this, L)) if (j) { const R = y.rewards[j.id]; this.jobs.push(Object.assign(j, { name: this.t(R.name), had: this.save.jobs[j.id], gives: R.up })); } if (!y.stages && !L.own) this.garrison(L); this.mark(); this.start();
     }; Game.enter(L);
   },
   garrison(L) { // who is in the way, and what they left lying about
@@ -181,7 +181,7 @@ const Story = {
   // ---- dying: back to the last quiet moment, with the world as it is ----
   mark() { const P = Player; if (P.dead || P.veh || P.mech || !P.p) return; this.cp = { p: [...P.p], yaw: P.yaw, kit: this.pack() }; },
   retry() {
-    Game.msg('', 0); const c = this.cp; if (!c || this.M.stages) { this.layer(); return; } const P = Player; Game.talk = null; Game.bullets.length = 0; Game.grenades.length = 0; P.reset(c.p[0], c.p[2], c.yaw); P.p[1] = c.p[1]; this.equip({ ...c.kit, kits: max(1, c.kit.kits) }); P.grace = 2.5; World.cell = null; World.follow(P, 0, true); if (World.cell) Game.fog = [...World.cell.fog];
+    Game.msg('', 0); const c = this.cp; if (Space.on) { if (!Space.gate) Space.home('Back in your own hangar'); return; } if (!c || this.M.stages) { this.layer(); return; } const P = Player; Game.talk = null; Game.bullets.length = 0; Game.grenades.length = 0; P.reset(c.p[0], c.p[2], c.yaw); P.p[1] = c.p[1]; this.equip({ ...c.kit, kits: max(1, c.kit.kits) }); P.grace = 2.5; World.cell = null; World.follow(P, 0, true); if (World.cell) Game.fog = [...World.cell.fog];
     for (const s of Game.squads) { s.contact = false; s.lk.t = -99; for (const e of s.alive) if (!e.air && V.dist(e.p, c.p) < 15) { const a = atan2(e.p[2] - c.p[2], e.p[0] - c.p[0]), k = World.nearestFree(c.p[0] + cos(a) * 24, c.p[2] + sin(a) * 24, e.p[1]); e.p = [World.cx(k), World.cy(k), World.cz(k)]; e.plan = []; } } Snd.play('dream', null, 1); this.drawn = '';
   },
   deeper() { // this floor is done: on to the next, with what you are carrying
