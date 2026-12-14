@@ -10,6 +10,7 @@ Published:
 - Version 5 (the old clinic story): https://claude.ai/artifact/Vi8tcjNeT4wNS1uUrUrean, slug `e87e3d48-dacb-4de7-8e5a-98823251fc93`.
 - Version 6 (this redesign): https://claude.ai/artifact/PWDAPEt8rwJBDco8CNfFT9, slug `b63d1d64-8551-48c0-be30-9cf4cfa619c4`. Public since 2026-12-14 at the latest (the sharing was changed after publishing): ask before changing it.
 - Version 7 (Part Two, battles, space, perks), private: https://claude.ai/artifact/Pkvzu1np9fF94y9ioGduFu, slug `b84b4f6a-4838-4672-80f5-0ccd5ca6ad40`.
+- Version 8 (faster, limbo, climbing, own soldier voices), private: https://claude.ai/artifact/DDrW1NfKiCKFWQVEQCCV1p, slug `62f9183d-6b01-4b19-9c4e-df6a531ce927`.
 
 Publish only the files in the project root that the game loads (index.html, the scripts it names, and sculptor.js, which models.js starts
 as a background worker), never `tools/`, `docs/`, `shelf/`, `gift/` or `versions/`.
