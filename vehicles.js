@@ -55,8 +55,15 @@ const VEH = {
 };
 const vehName = v => (VEH[v.k] || {}).n || 'Ship';
 
+// The flattest free spot near p that a vehicle of radius r can stand on
+function parking(p, r, taken = []) {
+  let b = p, bs = 1e9; for (let d = 0; d <= 16; d += 2) for (let i = 0, n = d ? 12 : 1; i < n; i++) {
+    const x = p[0] + cos(i * 2 * PI / n) * d, z = p[2] + sin(i * 2 * PI / n) * d, c = World.cellAt(x, z); if (!c || taken.some(q => hypot(q.p[0] - x, q.p[2] - z) < (q.R + r) * 1.7)) continue; const y = World.floorAt(x, z); let lo = y, hi = y; for (let a = 0; a < 8; a++) { const h = World.floorAt(x + cos(a * PI / 4) * r * 1.9, z + sin(a * PI / 4) * r * 1.9); lo = min(lo, h); hi = max(hi, h); }
+    const s = (hi - lo) * 1.5 + d * .06 + max(0, abs(y - p[1]) - 3) * .4 + (World.near(x, z, r * 1.6).some(q => !q.ride && q.y1 > y + .3 && q.y0 < y + 3) ? 40 : 0); if (s < bs) { bs = s; b = [x, y, z]; }
+  } return b;
+}
 class Vehicle {
-  constructor(k, p, yaw) { Object.assign(this, { k, veh: 1, mech: 1, p: [...p], v: [0, 0, 0], yaw, pitch: 0, roll: 0, turn: 0, spin: 0, boot: 0, view: 0, cool: 0, mt: 0, gy: 0, gp: 0, barrel: 0, steer: 0, hurtT: 9, lockT: 0, V_: VEH[k] || {}, kick: 0, tr: [0, 0], ph: 0, sit: k === 'strider' ? 1 : 0 }); const q = this.V_; if (q.hp) Object.assign(this, { hp: q.hp, max: q.hp, r: q.r, h: q.h, cap: q.cap, shots: q.cap, up: q.up, hr: q.hr }); this.park(); Game.vehicles.push(this); }
+  constructor(k, p, yaw) { Object.assign(this, { k, veh: 1, mech: 1, p: [...p], v: [0, 0, 0], yaw, pitch: 0, roll: 0, turn: 0, spin: 0, boot: 0, view: 0, cool: 0, mt: 0, gy: 0, gp: 0, barrel: 0, steer: 0, hurtT: 9, lockT: 0, V_: VEH[k] || {}, kick: 0, tr: [0, 0], ph: 0, sit: k === 'strider' ? 1 : 0 }); const q = this.V_; if (q.hp) Object.assign(this, { hp: q.hp, max: q.hp, r: q.r, h: q.h, cap: q.cap, shots: q.cap, up: q.up, hr: q.hr }); if (k !== 'strider') this.lie(1, 99); this.park(); Game.vehicles.push(this); }
   get M() { return xf(this.p[0], this.p[1], this.p[2], this.yaw, this.pitch, this.roll); }
   park() { const R = this.r * .85; this.solid = { x0: this.p[0] - R, x1: this.p[0] + R, z0: this.p[2] - R, z1: this.p[2] + R, y0: this.p[1] - .5, y1: this.p[1] + this.h * .75, ride: 1 }; World.solids.push(this.solid); World.dirty = true; }
   enter(P) { this.solid.gone = 1; World.solids = World.solids.filter(s => s !== this.solid); World.dirty = true; Game.vehicles = Game.vehicles.filter(v => v !== this); P.veh = this; P.cook = 0; P.slideT = 0; P.reloadT = 0; P.kitT = 0; P.lean = 0; P.ads = 0; P.yaw = this.yaw; P.pitch = -.08; this.boot = this.k === 'heli' ? 0 : .6; mouse.fire = mouse.held = mouse.aim = false; if (P.gear) P.gear.on = 0; Snd.play('mechUp', null, 1.1); if (this.V_.hello) Game.note(this.V_.hello); if (Game.story) Story.event('ride', this); }
