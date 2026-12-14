@@ -16,6 +16,21 @@ function gunModel(k, M, layer, pump = 0, mag = 0) {
 }
 function grenadeModel(M, layer, lit) { const b = (m, y, sx, sy, sz, c, o) => GFX.put(layer, m, xfMul(M, xf(0, y, 0)), [sx, sy, sz], c, o); b(RBOX, 0, .068, .088, .068, [.11, .14, .08], { m: MAT.PAINT }); b(CYL, .052, .03, .03, .03, [.3, .3, .3], { m: MAT.METAL }); b(BOX, .045, .016, .06, .075, [.35, .34, .3], { m: MAT.METAL }); b(CYL, .0, .071, .014, .071, [.55, .42, .08]); GFX.put(layer === VIEW ? VIEW : NOCAST, BALL, xfMul(M, xf(0, .078, 0)), [.02, .02, .02], [1, .1, .05], { e: lit ? 8 : .5 }); }
 
+/* The left hand closes round the fore-end by itself: the palm is pressed to the lower left of it, then every joint bends until it touches.
+   g: middle and half size of the fore-end seen end on, z: where along the barrel, tilt: how far round to the left the palm sits. */
+const Grasp = (() => {
+  const FORE = { rifle: { y: .034, w: .0252, h: .0262, r: .011, z: -.318, tilt: .78 }, shotgun: { y: .0105, w: .0220, h: .0255, r: .008, z: -.322, tilt: .78 }, smartr: { y: .043, w: .0205, h: .0235, r: .007, z: -.232, tilt: .78 } }, made = {};
+  const solve = k => {
+    const g = FORE[k], sd = p => { const x = abs(p[0]) - g.w + g.r, y = abs(p[1] - g.y) - g.h + g.r; return hypot(max(x, 0), max(y, 0)) + min(max(x, y), 0) - g.r; }, LEN = [[.0440, .0255, .0172], [.0490, .0300, .0184], [.0450, .0280, .0180], [.0360, .0215, .0156], [.0440, .0345, .0211]], RAD = [[.0112, .0102, .0090], [.0115, .0105, .0092], [.0110, .0100, .0088], [.0098, .0089, .0078], [.0130, .0122, .0105]];
+    const H0 = [-.62, 0, -.785, 0, -1, 0, -.785, 0, .62, 0, 0, 0], R = xf(0, 0, 0, 0, 0, -g.tilt), F = xfMul(R, H0), n = [-F[3], -F[4], -F[5]]; // n: out of the palm
+    let W = [...F.slice(0, 9), ...V.add([0, g.y, g.z], n, -.12)]; W = [...W.slice(0, 9), ...V.add(W.slice(9), F.slice(6, 9), .052)]; const pads = [[.022, -.0115, -.044, .0140], [-.022, -.0095, -.042, .0120], [0, -.002, -.078, .0125]]; for (let i = 0; i < 200; i++) { if (pads.some(q => sd(xfPt(W, q)) < q[3] - .0015)) break; W = [...W.slice(0, 9), ...V.add(W.slice(9), n, .0007)]; }
+    const p = { c: [0, 1, 2, 3].map(() => [.02, .05, .03]), sp: .25, t: [0, 0, .1, .1, 0] }, seg = (b, f, j, s) => xfPt(xfMul(W, b[2 + f * 3 + j]), [0, 0, -LEN[f][j] * s]), gap = (b, f, j) => min(...[.35, .7, 1].map(s => sd(seg(b, f, j, s)) - RAD[f][j]));
+    for (let f = 0; f < 4; f++) for (let j = 0; j < 3; j++) { const top = [1.25, 1.65, 1.0][j]; while (p.c[f][j] < top && gap(Hands.bones(p, true), f, j) > -.0012) p.c[f][j] += .03; }
+    let best = null, bs = 9; for (let a = -.9; a < .95; a += .3) for (let l = -.8; l < .85; l += .2) for (const m of [0, .25, .5, .8]) for (const e of [0, .3, .6]) { const q = { ...p, t: [a, l, m, e, 0] }, b = Hands.bones(q, true); let s = .004 * (abs(a) + abs(l) + m); for (let j = 0; j < 3; j++) for (const u of [.5, 1]) { const d = sd(seg(b, 4, j, u)) - RAD[4][j]; s += d < -.001 ? -d * 6 : d * (j + 1) * .5; } const tip = seg(b, 4, 2, 1); s += .25 * max(0, tip[2] - (W[11] - .05)); if (s < bs) { bs = s; best = q; } } return { W, p: best };
+  };
+  return k => FORE[k] && (made[k] || (made[k] = solve(k)));
+})();
+
 // halfway between two placements, straightened out
 const xfMix = (a, b, t) => { const m = a.map((v, i) => lerp(v, b[i], t)), z = V.norm([m[6], m[7], m[8]]), x = V.norm(V.cross([m[3], m[4], m[5]], z)), y = V.cross(z, x); return [...x, ...y, ...z, m[9], m[10], m[11]]; };
 // hand(which 0 left 1 right, wrist placement, finger pose, where the elbow is as the eye sees it)
@@ -41,7 +56,7 @@ function drawViewGun(P, cam, dt) {
   else if (P.cook || P.toss > 0) { const u = P.toss > 0 ? 1 - P.toss : 0, h = P.cook ? [-.17, -.12, -.42] : [-.17 + u * .1, -.12 + sin(u * PI) * .16 - u * .2, -.42 - sin(u * PI) * .25]; if (P.cook) grenadeModel(xfMul(T, xf(h[0] + .010, h[1] - .012, h[2] - .015)), VIEW, sin(t * 20) > 0); hand(0, fist(h[0] - .05, h[1], h[2] + .06), P.cook ? Hands.mix(PZ.cup, PZ.fist, .35) : PZ.rest, [h[0] - .18, h[1] - .26, h[2] + .34]); }
   else if (busy) { const s = P.guard || 0, M2 = xfMul(T, xf(lerp(-.52, -.27, s), lerp(-.60, -.21, s) - P.sway[1], lerp(-.40, -.60, s) + (P.plateKick || 0) * .07, .10 + .5 * (1 - s), .02, .04)); P.plateKick = damp(P.plateKick || 0, 0, 12, dt); shieldModel(xfMul(M2, [.5, 0, 0, 0, .5, 0, 0, 0, .5, 0, 0, 0]), VIEW, P.gear.hp / 260); hand(0, xfMul(M2, [0, 1, 0, -1, 0, 0, 0, 0, 1, -.05, -.05, .11]), PZ.fist, [-.40, -.48, .06]); }
   else if (!blade) {
-    const a0 = H.at[k] || H.at.rifle, home = at(a0[0], a0[1] + pump * .09), magAt = k === 'shotgun' ? H.l(-.030, -.10) : long ? H.v(-.135, -.115) : [0, .75, -.66, -1, 0, 0, 0, .66, .75, -.030, -.135, .105]; let h = home, pz = long ? (k === 'smg' ? PZ.grip : PZ.cup) : PZ.support;
+    const a0 = H.at[k] || H.at.rifle, gr = Grasp(k), home = gr ? [...gr.W.slice(0, 11), gr.W[11] + pump * .09] : at(a0[0], a0[1] + pump * .09), magAt = k === 'shotgun' ? H.l(-.030, -.10) : long ? H.v(-.135, -.115) : [0, .75, -.66, -1, 0, 0, 0, .66, .75, -.030, -.135, .105]; let h = home, pz = gr ? gr.p : long ? (k === 'smg' ? PZ.grip : PZ.cup) : PZ.support;
     if (q) { const off = q < .40 ? -.32 * smooth(q / .22) : -.32 * (1 - smooth((q - .45) / .22)), i = min(smooth(q / .12), smooth((1 - q) / .25)); const m = [...magAt]; m[10] += off; m[9] -= .05 * clamp(-off * 4); h = xfMix(home, m, i); pz = Hands.mix(pz, PZ.magazine, i); }
     hand(0, xfMul(M, h), pz, long ? [-.34, -.46, -.08] : [-.30, -.52, -.02]);
   }
