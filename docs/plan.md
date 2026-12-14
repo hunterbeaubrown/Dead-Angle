@@ -44,7 +44,9 @@ Space (space.js) and Escher (escher.js): move to shelf/ folder, not loaded; keep
 ## Progress
 - [x] gfx.js: skinned model path (`GFX.defModel(id, lods)`, `GFX.model(layer, ids, bones, o)`, `GFX.dropModel`), new materials CAMO GUN POLY LEATHER HAIR EYE WEB GLOW, softer skin light. Nothing in the game uses it yet.
 - [x] models.js, guns, smart weapons, controller, city and big maps, heist.js, menus, map screen, shelf/, bot tests of every mission from both sides.
-- [ ] Waiting for the owner to play it. Merge into main only when they want to keep it.
+- [x] Owner played version 6: "feels good overall".
+- [x] Version 7 (2026-12-14): Part Two, battles, space battle, colossus, perks, larger Part One maps with more side jobs, gift file.
+- [ ] Waiting for the owner to play version 7. Merge into main only when they want to keep it.
 
 ## Head sculpt sizes (metres, origin between the ears, -Z front)
 Cranium ellipsoid (0,.035,.008) r(.076,.082,.096). Eyes (+-.032,0,-.075) r .0122, lids r .0138. Brow y .017 z -.085. Nose tip (0,-.036,-.1085) r .0105,

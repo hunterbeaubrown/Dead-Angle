@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dead Angle</title>
+<meta name="claude:search" content="Dead Angle is a first-person shooter in the browser with a story told in dreams, in two parts and from two sides. On-foot missions on large open maps, then battles with helicopters, tanks and walkers, a space battle between two capital ships you can board, and a giant walking machine. Also flag-capturing battles between two armies, an endless building, perks, smart guns, slow time and destructible walls. For keyboard and mouse or an Xbox controller, in the spirit of F.E.A.R., Battlefield and classic Battlefront.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#050607;color:#e9ece8;font:16px/1.5 Bahnschrift,"DIN Alternate","Roboto Condensed","Arial Narrow",sans-serif;color-scheme:dark}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.playing{cursor:none;user-select:none}
+#hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .3s}
+.playing #hud{opacity:1}
+#bars,#gun{transition:opacity .4s}.calm #bars,.calm #gun,.calm #depth{opacity:0}
+#bars{position:absolute;left:32px;bottom:30px;width:210px}
+#bars label{display:block;font-size:13px;color:#aeb6b3;margin-top:8px}
+.bar{height:6px;background:#0009;margin-top:2px}
+.bar i{display:block;height:100%;background:#e9ece8;transform-origin:left}
+#hp.low{background:#ff4a2e}#mt{background:#ff9d3c}
+#gun{position:absolute;left:266px;bottom:28px;display:flex;gap:14px;align-items:center;font-size:14px;line-height:1.35;color:#c6ccc8;text-shadow:0 1px 3px #000}#depth{position:absolute;right:30px;top:22px;font-size:17px;color:#c6ccc8;text-shadow:0 1px 3px #000}#area{position:absolute;left:0;right:0;top:15%;text-align:center;font-size:30px;text-shadow:0 2px 10px #000;opacity:0;transition:opacity .7s}#note{position:absolute;left:0;right:0;top:63%;text-align:center;font-size:15px;color:#ffc48a;text-shadow:0 1px 3px #000;opacity:0;transition:opacity .3s}
+#ammo{color:#e9ece8;font-size:54px;line-height:1;font-variant-numeric:tabular-nums}
+#cross{--g:8px;position:absolute;left:50%;top:50%}
+#cross i{position:absolute;background:#f2f5f1;width:2px;height:7px;margin:-3.5px -1px;box-shadow:0 0 2px #000}
+#cross i:nth-child(1){transform:translateY(calc(var(--g)*-1))}#cross i:nth-child(2){transform:translateY(var(--g))}
+#cross i:nth-child(3){transform:translateX(calc(var(--g)*-1)) rotate(90deg)}#cross i:nth-child(4){transform:translateX(var(--g)) rotate(90deg)}
+#mark{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;opacity:0;background:linear-gradient(45deg,#0000 47%,#fff 47% 53%,#0000 53%),linear-gradient(-45deg,#0000 47%,#fff 47% 53%,#0000 53%);-webkit-mask:radial-gradient(#0000 30%,#000 31%);mask:radial-gradient(#0000 30%,#000 31%)}
+#mark.hit{animation:mk .22s}#mark.kill{animation:mk .5s;filter:sepia(1) saturate(9) hue-rotate(-30deg);scale:1.4}
+@keyframes mk{from{opacity:1}to{opacity:0}}
+#dmg{position:absolute;left:50%;top:50%;width:0;height:0;opacity:0}
+#dmg::before{content:"";position:absolute;left:-60px;top:-170px;width:120px;height:26px;border-top:5px solid #ff4a2e;border-radius:50%}
+#subs{position:absolute;left:0;right:0;bottom:15%;text-align:center;font-size:19px;text-shadow:0 1px 3px #000,0 0 8px #000}
+#subs b{color:#ff9d3c;font-weight:400;margin-right:6px}
+#tip{position:absolute;left:0;right:0;top:58%;text-align:center;font-size:17px;text-shadow:0 1px 3px #000}
+#msg{position:absolute;left:0;right:0;top:24%;text-align:center;font-size:36px;line-height:1.2;text-shadow:0 2px 12px #000;opacity:0;transition:opacity .4s}
+#msg small{display:block;font-size:17px;color:#c6ccc8;margin-top:6px}
+#ai div{position:absolute;left:0;top:0;white-space:pre;text-align:center;font-size:13px;line-height:1.3;background:#000a;padding:3px 7px}
+kbd{font:inherit;font-size:14px;border:1px solid #fff8;border-radius:3px;padding:1px 7px;background:#0007;white-space:nowrap}
+#menu{position:fixed;inset:0;overflow:auto;background:linear-gradient(90deg,#040506f2 0,#040506d0 38%,#04050600 80%);display:flex;padding:32px clamp(20px,6vw,90px)}
+#menu[hidden]{display:none}
+#menu>div{margin:auto 0;width:min(430px,100%)}
+h1{font-size:clamp(44px,8vw,76px);line-height:.95;margin:0 0 14px;font-weight:700;letter-spacing:-.01em}
+#menu p{margin:0 0 20px;color:#c6ccc8;max-width:38ch}
+#full{background:#ffffff1f;color:#e9ece8;margin-left:10px;padding:12px 20px}#full:hover{background:#ffffff38}select{font:inherit;font-size:16px;background:#15181a;color:#e9ece8;border:1px solid #fff5;padding:6px 8px;min-height:36px}
+button{font:inherit;font-size:20px;background:#ff5a26;color:#120500;border:0;padding:12px 34px;min-height:48px;cursor:pointer}
+button:hover{background:#ff7a4c}button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:22px 0 14px;align-items:center}dd{margin:0;color:#dfe4e0}
+.set{display:flex;gap:24px;flex-wrap:wrap;font-size:15px;color:#c6ccc8}.set label{display:flex;gap:9px;align-items:center;min-height:44px}
+input{accent-color:#ff5a26}input[type=checkbox]{width:18px;height:18px}
+#fade{position:fixed;inset:0;background:#020304;opacity:0;pointer-events:none;transition:opacity .7s;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;font-size:40px;line-height:1.2;padding:24px}#fade div+div{font-size:18px;color:#aeb6b3;margin-top:10px;max-width:46ch;line-height:1.5}
+#talk{position:absolute;left:50%;bottom:7%;width:min(720px,92vw);transform:translateX(-50%);background:#05070ae0;padding:18px 24px 16px;font-size:20px;line-height:1.45;opacity:0;transition:opacity .2s}#talk.on{opacity:1}#talk h2{margin:0 0 4px;font-size:17px;font-weight:400;color:#ff9d3c}#talk p{margin:0}#talk ol{list-style:none;margin:12px 0 0;padding:0;font-size:18px}#talk li{padding:5px 10px;color:#c6ccc8}#talk li.at{background:#ffffff1c;color:#fff}#talk li kbd{margin-right:10px}#talk small{display:block;margin-top:10px;font-size:14px;color:#8d9693}
+#goal{position:absolute;right:30px;top:22px;width:min(300px,40vw);text-align:right;font-size:17px;line-height:1.4;text-shadow:0 1px 3px #000}#goal small{display:block;font-size:15px;color:#aeb6b3}#way div{position:absolute;left:0;top:0;text-align:center;font-size:14px;text-shadow:0 1px 3px #000;color:#ffd9a8;white-space:nowrap}#way div::before{content:"";display:block;width:11px;height:11px;margin:0 auto 3px;background:#ff9d3c;transform:rotate(45deg);box-shadow:0 0 6px #000}
+#lock{position:absolute;left:0;top:0;width:46px;height:46px;margin:-23px;border:2px solid #ff4a2e;opacity:0;clip-path:polygon(0 0,30% 0,30% 100%,70% 100%,70% 0,100% 0,100% 100%,0 100%)}
+#cone{position:absolute;left:50%;top:50%;border:1px solid #7fe0ff;border-radius:50%;opacity:0;transition:opacity .2s}#locks div{position:absolute;left:0;top:0;--c:#7fe0ff99;background:linear-gradient(var(--c),var(--c)) 0 0/30% 2px,linear-gradient(var(--c),var(--c)) 0 0/2px 30%,linear-gradient(var(--c),var(--c)) 100% 0/30% 2px,linear-gradient(var(--c),var(--c)) 100% 0/2px 30%,linear-gradient(var(--c),var(--c)) 0 100%/30% 2px,linear-gradient(var(--c),var(--c)) 0 100%/2px 30%,linear-gradient(var(--c),var(--c)) 100% 100%/30% 2px,linear-gradient(var(--c),var(--c)) 100% 100%/2px 30%;background-repeat:no-repeat}#locks .on{--c:#ff9d3c}#locks i{position:absolute;left:0;right:0;top:100%;text-align:center;font-style:normal;font-size:11px;letter-spacing:2px;color:#ff9d3c}#warn{position:absolute;left:0;right:0;top:70%;text-align:center;font-size:18px;color:#ff6a4a;text-shadow:0 1px 3px #000;opacity:0;transition:opacity .15s}
+.ghost{background:#ffffff1f;color:#e9ece8;margin-left:10px;padding:12px 20px}.ghost:hover{background:#ffffff38}[hidden]{display:none!important}
+#menu .col,#mapside{display:flex;flex-direction:column;gap:10px;align-items:stretch}#menu .col button,#mapside button{margin:0;text-align:left;padding:10px 20px}#menu .col{margin-bottom:14px;width:min(380px,100%)}h2{font-size:34px;line-height:1.1;margin:0 0 16px;font-weight:700}#where:empty,#misrole:empty{display:none}
+.job{background:#ffffff14;color:#e9ece8;font-size:20px;line-height:1.3}.job:hover{background:#ffffff2c}.job b{display:block;font-weight:700}.job small{display:block;font-size:15px;color:#b4bcb8;line-height:1.4}.job:disabled{opacity:.5;cursor:default}.job.at{box-shadow:inset 4px 0 #7fe0ff}#menu p.fine{font-size:15px;color:#9aa39f}
+.set{flex-direction:column;gap:4px;margin-bottom:20px;font-size:17px}.set label{justify-content:space-between;max-width:400px;width:100%}.set label:has([type=checkbox]){justify-content:flex-start}
+.pk{display:none}.pad .pk{display:grid}.pad .kb{display:none}
+#map:not([hidden])~#hud,body:has(#map:not([hidden])) #hud{visibility:hidden}.over{position:fixed;inset:0;overflow:auto;background:#040506f0;padding:24px}#mapbox{display:flex;gap:28px;justify-content:center;align-items:flex-start;max-width:1250px;margin:0 auto;flex-wrap:wrap}#mapc{width:min(100%,calc(100vh - 48px));height:auto;max-width:820px;flex:1 1 320px;min-width:0}#mapside{flex:1 1 280px;max-width:380px}#mapside h2{font-size:28px;margin:0}#maplist{display:flex;flex-direction:column;gap:8px}#maplist h3{font-size:16px;font-weight:400;color:#ff9d3c;margin:10px 0 0}#maplist p{margin:0;color:#c6ccc8;font-size:16px}
+#goal .clock{display:block;font-size:34px;line-height:1.1;color:#ff9d3c;font-weight:400;font-variant-numeric:tabular-nums}#goal .side{margin-top:10px;color:#a9e9ff}#way .side{color:#bdefff}#way .side::before{background:#7fe0ff}
+.big #bars,.big #gun,.big #goal,.big #subs,.big #tip,.big #talk,.big #note,.big #msg,.big #area{zoom:1.35}.big #gun{left:282px}.big #way div{font-size:18px}.big #menu .col button,.big #mapside button{font-size:24px}.big .job small,.big .set,.big #maplist p,.big dd,.big #menu p{font-size:20px}.big #menu>div{width:min(620px,100%)}.big #menu .col{width:min(520px,100%)}.big #mapside{max-width:480px}
+#scope{position:absolute;inset:0;opacity:0;background:linear-gradient(#0000 calc(50% - .75px),#000c calc(50% - .75px) calc(50% + .75px),#0000 calc(50% + .75px)),linear-gradient(90deg,#0000 calc(50% - .75px),#000c calc(50% - .75px) calc(50% + .75px),#0000 calc(50% + .75px)),radial-gradient(circle at center,#0000 0 41vh,#020303 43vh)}
+#tix{position:absolute;left:50%;top:16px;transform:translateX(-50%);display:flex;gap:16px;align-items:center;flex-wrap:wrap;justify-content:center;text-shadow:0 1px 3px #000}#tix b{font-size:34px;line-height:1;font-variant-numeric:tabular-nums;min-width:64px}#tx0{color:#6db8ff;text-align:right}#tx1{color:#ff6a4a}#tix small{flex-basis:100%;text-align:center;font-size:14px;color:#c6ccc8}
+#flags{display:flex;gap:6px}#flags i{font-style:normal;font-size:15px;line-height:26px;width:28px;height:28px;text-align:center;border:1px solid #fff}#flags .me{outline:2px solid #fff;outline-offset:2px}#mini{position:absolute;left:30px;top:22px;width:170px;height:170px;opacity:.9}#way .post{color:var(--c)}#way .post::before{background:var(--c)}
+#xp{position:absolute;left:0;right:0;top:56%;text-align:center;font-size:15px;color:#cfe6ff;text-shadow:0 1px 3px #000;opacity:0;transition:opacity .3s}
+#dask{display:flex;gap:28px;justify-content:center;align-items:flex-start;flex-wrap:wrap;max-width:1250px;margin:0 auto}#dmap{width:min(100%,calc(100vh - 48px));height:auto;max-width:760px;flex:1 1 320px;min-width:0}#dside{flex:1 1 300px;max-width:400px;display:flex;flex-direction:column;gap:10px}#dside h2{margin:0}#dside p{margin:0;color:#c6ccc8}#dside h3{font-size:16px;font-weight:400;color:#ff9d3c;margin:8px 0 0}.jl{display:flex;flex-direction:column;gap:6px}.jl .job{padding:8px 16px;text-align:left;margin:0;min-height:44px}#deploy{background:#040506c0}#dend{max-width:440px;margin:18vh auto 0;display:flex;flex-direction:column;gap:10px}#dend button{margin:0;text-align:left}#dend h2{font-size:52px;margin:0}#dend p{white-space:pre-line;color:#c6ccc8;margin:0 0 10px}
+#gift{color:#ffcf7a;margin-top:-6px}#gift:empty{display:none}
+#pklist{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 14px;margin-bottom:18px}#pklist h3{font-size:17px;font-weight:400;color:#ff9d3c;margin:0}#pklist .job{margin:0;background:rgba(22,25,28,.9);text-align:left;padding:10px 14px;font-size:17px;min-height:108px;display:flex;flex-direction:column;justify-content:flex-start}#pklist .job:hover{background:rgba(48,54,58,.95)}#menu:has(#p-perks:not([hidden]))>div{width:min(1060px,100%)}@media(max-width:820px){#pklist{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">
+  <div id="cross"><i></i><i></i><i></i><i></i></div><div id="mark"></div><div id="dmg"></div><div id="ai"></div>
+  <div id="msg"></div><div id="area"></div><div id="note"></div><div id="tip"></div><div id="depth"></div><div id="goal"></div><div id="way"></div><div id="lock"></div><div id="cone"></div><div id="locks"></div><div id="scope"></div><div id="war" hidden><div id="tix"><b id="tx0"></b><span id="flags"></span><b id="tx1"></b><small id="tname"></small></div><canvas id="mini" width="170" height="170"></canvas></div><div id="xp"></div><div id="warn">Guided rounds locking on. Slide or get behind cover</div><div id="subs"></div><div id="talk"></div>
+  <div id="bars"><label><span id="hpl">Health</span><div class="bar"><i id="hp"></i></div></label><label>Slow time<div class="bar"><i id="mt"></i></div></label></div>
+  <div id="gun"><div id="ammo">15</div><div><div id="res"></div><div id="nades"></div><div id="gear"></div></div></div>
+</div>
+<div id="fade"><div></div><div></div></div>
+<div id="map" class="over" data-nav hidden><div id="mapbox"><canvas id="mapc" width="900" height="900"></canvas><div id="mapside"><h2 id="mapt"></h2><div id="maplist"></div><button id="mapx" class="ghost" data-back>Back to the game</button></div></div></div>
+<div id="deploy" class="over" data-nav hidden><div id="dask"><canvas id="dmap" width="720" height="720"></canvas><div id="dside"><h2 id="dtitle"></h2><p id="dtext"></p><button id="dgo" autofocus>Deploy</button><h3>Carry</h3><div id="dkits" class="jl"></div><h3>Come in at</h3><div id="dposts" class="jl"></div><button id="dquit" class="ghost">Leave</button></div></div><div id="dend" hidden><h2 id="dwon"></h2><p id="dsum"></p><button id="dagain" autofocus>Fight again</button><button id="dnext" class="ghost">Other battles</button><button id="dmenu" class="ghost">Main menu</button></div></div>
+<div id="menu" data-nav><div>
+  <section class="page" id="p-main">
+    <h1>Dead Angle</h1>
+    <p id="lead">Four dreams, one inside the other, and a war on the far side of the doors.</p><p id="where"></p><p id="gift"></p>
+    <div class="col"><button id="cont" autofocus hidden>Continue</button><button id="go" autofocus>Play</button><button id="mapb" class="ghost" hidden>Map and side jobs</button><button id="mis" class="ghost" data-go="missions" hidden>Missions</button><button id="btl" class="ghost" data-go="battles">Battles</button><button id="endless" class="ghost">Endless</button><button class="ghost" data-go="perks">Perks</button><button class="ghost" data-go="opts">Options</button><button class="ghost" data-go="ctl">Controls</button><button id="full" class="ghost">Fullscreen</button><button id="quit" class="ghost" hidden>Main menu</button></div>
+  </section>
+  <section class="page" id="p-role" hidden>
+    <h2>Whose side are you on?</h2>
+    <p id="rolep"></p>
+    <div class="col"><button class="job" data-role="crew" autofocus><b>The crew</b><small>You are Rook. You know it is a dream, because you broke in. Four floors down, there is something a client wants.</small></button><button class="job" data-role="mark"><b>The dreamer</b><small>You are Adrian Vale. It is an ordinary night, except that armed people keep coming, and your assistant has an answer for everything.</small></button><button class="ghost" id="part">Skip to Part Two</button><button class="ghost" data-go="main" data-back>Back</button></div>
+    <p class="fine">The same places, told from two sides. Starting again replaces the story you have saved.</p>
+  </section>
+  <section class="page" id="p-missions" hidden><h2>Missions</h2><p id="misrole"></p><div class="col" id="mislist"></div><div class="col"><button class="ghost" data-go="main" data-back>Back</button></div></section>
+  <section class="page" id="p-battles" hidden><h2>Battles</h2><p>Two armies, a handful of flags and a lot of vehicles. Hold more flags than they do, and their reinforcements run out first.</p><div class="set"><label>Size <select id="bsize"><option value="0">Small</option><option value="1">Normal</option><option value="2">Large</option></select></label></div><div class="col" id="btlist"></div><div class="col"><button class="ghost" data-go="main" data-back>Back</button></div></section>
+  <section class="page" id="p-perks" hidden><h2>Perks</h2><p id="pkpts"></p><div id="pklist"></div><div class="col"><button class="ghost" id="pkreset">Take all points back</button><button class="ghost" data-go="main" data-back>Back</button></div></section>
+  <section class="page" id="p-opts" hidden><h2>Options</h2>
+    <div class="set"><label>Difficulty <select id="diff"><option value="0">Relaxed</option><option value="1">Standard</option><option value="2">Brutal</option></select></label><label>Text size <select id="big"><option value="-1">Larger with a controller</option><option value="0">Normal</option><option value="1">Larger</option></select></label>
+    <label>Mouse speed <input id="sens" type="range" min=".3" max="2.5" step=".05"></label><label>Stick speed <input id="psens" type="range" min=".4" max="2" step=".05"></label><label>Aim help on a controller <select id="assist"><option value="0">Off</option><option value=".5">A little</option><option value="1">Normal</option></select></label><label>Weapon sway <input id="sway" type="range" min="0" max="1.5" step=".05"></label>
+    <label><input id="invert" type="checkbox"> Stick looks up when pulled down</label><label><input id="rumble" type="checkbox"> Vibration</label><label><input id="peek" type="checkbox"> Peek around cover when aiming</label><label><input id="gfx" type="checkbox"> Best graphics</label><label><input id="voice" type="checkbox"> <span>Voices (<span id="vq"></span>)</span></label></div>
+    <div class="col"><button class="ghost" data-go="main" data-back>Back</button></div></section>
+  <section class="page" id="p-ctl" hidden><h2>Controls</h2>
+  <dl class="pk">
+    <dt><kbd>Left stick</kbd></dt><dd>Move. Press it to sprint</dd><dt><kbd>Right stick</kbd></dt><dd>Look. Press it to kick: opens thin walls, knocks shields aside</dd><dt><kbd>RT</kbd> <kbd>LT</kbd></dt><dd>Fire and aim. Aiming from behind cover leans you around it. With a blade they swing and block</dd><dt><kbd>RB</kbd> <kbd>LB</kbd></dt><dd>Grenade, held to aim. Slow time</dd><dt><kbd>A</kbd> <kbd>B</kbd></dt><dd>Jump. Crouch, or slide while sprinting</dd><dt><kbd>X</kbd></dt><dd>Use, take, talk, reload. Hold to flip tables</dd><dt><kbd>Y</kbd></dt><dd>Other gun. Hold for the blade</dd><dt><kbd>D-pad</kbd></dt><dd>Up heals, down is the flashlight, left the shield or cloak, right sticks a C4 charge. Hold right to blow them all</dd><dt><kbd>View</kbd> <kbd>Menu</kbd></dt><dd>Map and side jobs. Pause</dd><dt>Helicopter</dt><dd>Right stick steers, <kbd>A</kbd> climbs, <kbd>B</kbd> sinks, <kbd>RT</kbd> fires, <kbd>LT</kbd> sends a missile</dd><dt>Buggy</dt><dd><kbd>B</kbd> boosts, <kbd>A</kbd> slides</dd>
+  </dl>
+  <dl class="kb">
+    <dt><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dt><dd>Move, <kbd>Shift</kbd> to sprint</dd><dt>Mouse</dt><dd>Left fires, right aims, wheel swaps, <kbd>R</kbd> reloads</dd><dt><kbd>E</kbd></dt><dd>Talk, use, take, climb in, flip tables</dd><dt><kbd>M</kbd></dt><dd>Map and side jobs</dd><dt><kbd>Space</kbd></dt><dd>Jump</dd><dt><kbd>C</kbd></dt><dd>Crouch, or slide-kick while sprinting</dd><dt>Cover</dt><dd>Aim from behind it: you lean around a near edge or look over the top. <kbd>Z</kbd> <kbd>X</kbd> lean by hand</dd><dt><kbd>Q</kbd></dt><dd>Slow time</dd><dt><kbd>H</kbd></dt><dd>Use a health kit</dd><dt><kbd>T</kbd> <kbd>B</kbd></dt><dd>Stick a C4 charge, blow them all</dd><dt><kbd>G</kbd></dt><dd>Hold to aim a grenade, release to throw</dd><dt><kbd>4</kbd></dt><dd>Melee weapon: left swings, right blocks, <kbd>R</kbd> throws. Raise it just before a blow or a bullet lands to parry</dd><dt><kbd>V</kbd></dt><dd>Kick: opens thin walls, knocks shields aside</dd><dt><kbd>3</kbd> <kbd>4</kbd></dt><dd>Stolen shield or cloak; in the walker, 3 raises its force field and 4 cloaks it</dd><dt>Ladders</dt><dd>Walk into one and look up or down</dd><dt>Smart guns</dt><dd>Keep somebody in the ring until the brackets close, then fire. Distance, cover and cloaks break the lock</dd><dt>Helicopter</dt><dd>Mouse steers, <kbd>Space</kbd> climbs, <kbd>C</kbd> sinks, left fires, right sends a missile, <kbd>V</kbd> changes view</dd><dt>Buggy</dt><dd><kbd>Shift</kbd> boosts, <kbd>Space</kbd> slides, left and right fire</dd><dt><kbd>F</kbd></dt><dd>Flashlight (they notice it)</dd><dt><kbd>Tab</kbd></dt><dd>Show what the soldiers are planning</dd>
+  </dl><div class="col"><button class="ghost" data-go="main" data-back>Back</button></div></section>
+</div></div>
+<script src="maths.js"></script>
+<script src="gfx.js"></script>
+<script src="models.js"></script>
+<script src="guns.js"></script>
+<script src="areas.js"></script>
+<script src="places.js"></script>
+<script src="world.js"></script>
+<script src="bodies.js"></script>
+<script src="ai.js"></script>
+<script src="foes.js"></script>
+<script src="melee.js"></script>
+<script src="vehicles.js"></script>
+<script src="smart.js"></script>
+<script src="war.js"></script>
+<script src="perks.js"></script>
+<script src="story.js"></script>
+<script src="city.js"></script>
+<script src="rifts.js"></script>
+<script src="heist.js"></script>
+<script src="battles.js"></script>
+<script src="space.js"></script>
+<script src="colossus.js"></script>
+<script src="second.js"></script>
+<script src="pad.js"></script>
+<script src="menu.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

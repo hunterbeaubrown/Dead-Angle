@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Dead Angle</title>
-<meta name="claude:search" content="Dead Angle is a first-person shooter in the browser with a story told in dreams, in two parts and from two sides. Part One, Four Floors Down: six connected missions with side jobs on large open maps. Part Two, The Open Doors: five battles with helicopters, tanks, striders, a space battle between two capital ships you can board, and a walking colossus. Battles: flag-capturing matches between two armies on five maps. Endless: a shifting building. Perks and ranks, smart guns with curving bullets, slow time, destructible walls, squads that flank. Keyboard and mouse, or an Xbox controller in Edge.">
+<meta name="claude:search" content="Dead Angle is a first-person shooter in the browser with a story told in dreams, in two parts and from two sides. On-foot missions on large open maps, then battles with helicopters, tanks and walkers, a space battle between two capital ships you can board, and a giant walking machine. Also flag-capturing battles between two armies, an endless building, perks, smart guns, slow time and destructible walls. For keyboard and mouse or an Xbox controller, in the spirit of F.E.A.R., Battlefield and classic Battlefront.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 *{box-sizing:border-box}
@@ -66,7 +66,7 @@ input{accent-color:#ff5a26}input[type=checkbox]{width:18px;height:18px}
 #xp{position:absolute;left:0;right:0;top:56%;text-align:center;font-size:15px;color:#cfe6ff;text-shadow:0 1px 3px #000;opacity:0;transition:opacity .3s}
 #dask{display:flex;gap:28px;justify-content:center;align-items:flex-start;flex-wrap:wrap;max-width:1250px;margin:0 auto}#dmap{width:min(100%,calc(100vh - 48px));height:auto;max-width:760px;flex:1 1 320px;min-width:0}#dside{flex:1 1 300px;max-width:400px;display:flex;flex-direction:column;gap:10px}#dside h2{margin:0}#dside p{margin:0;color:#c6ccc8}#dside h3{font-size:16px;font-weight:400;color:#ff9d3c;margin:8px 0 0}.jl{display:flex;flex-direction:column;gap:6px}.jl .job{padding:8px 16px;text-align:left;margin:0;min-height:44px}#deploy{background:#040506c0}#dend{max-width:440px;margin:18vh auto 0;display:flex;flex-direction:column;gap:10px}#dend button{margin:0;text-align:left}#dend h2{font-size:52px;margin:0}#dend p{white-space:pre-line;color:#c6ccc8;margin:0 0 10px}
 #gift{color:#ffcf7a;margin-top:-6px}#gift:empty{display:none}
-#pklist{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 14px;margin-bottom:18px}#pklist h3{font-size:17px;font-weight:400;color:#ff9d3c;margin:0}#pklist .job{margin:0;text-align:left;padding:10px 14px;font-size:17px;min-height:108px;display:flex;flex-direction:column;justify-content:flex-start}#menu:has(#p-perks:not([hidden]))>div{width:min(1060px,100%)}@media(max-width:820px){#pklist{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#pklist{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 14px;margin-bottom:18px}#pklist h3{font-size:17px;font-weight:400;color:#ff9d3c;margin:0}#pklist .job{margin:0;background:rgba(22,25,28,.9);text-align:left;padding:10px 14px;font-size:17px;min-height:108px;display:flex;flex-direction:column;justify-content:flex-start}#pklist .job:hover{background:rgba(48,54,58,.95)}#menu:has(#p-perks:not([hidden]))>div{width:min(1060px,100%)}@media(max-width:820px){#pklist{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -1263,7 +1263,7 @@ const viewHand = (P, cam) => { const w = P.wear || 'crew'; Models.want(['fp_' + 
 
 function drawViewGun(P, cam, dt) {
   if (P.dead || P.ads > .86 && GUNS[P.gun.k].zoom && !GUNS[P.gun.k].rocket) return; if (P.mech) { P.toss = 0; P.sway = [0, 0]; return Suit.cockpit(P, cam, dt); } GFX.ghost = P.cl > .25 ? .9 : 0; const w = P.gun, k = w.k, G = GUNS[k], blade = G.melee, long = !G.hand && !blade, sw = opts.sway; // sway is an option now, and much gentler
-  P.sway = [damp(P.sway[0], clamp(mouse.sx * .0009, -.04, .04) * sw, 16, dt), damp(P.sway[1], clamp(mouse.sy * .0009, -.03, .03) * sw, 16, dt)]; P.run = damp(P.run || 0, P.sprint && P.ground ? 1 : 0, 9, dt); P.sl = damp(P.sl || 0, P.slideT > 0 ? 1 : 0, 10, dt); P.draw = damp(P.draw === undefined ? 1 : P.draw, 0, 9, dt); P.toss = max(0, (P.toss || 0) - dt * 2.2);
+  P.sway = [damp(P.sway[0] || 0, clamp((mouse.sx || 0) * .0009, -.04, .04) * sw, 16, dt), damp(P.sway[1] || 0, clamp((mouse.sy || 0) * .0009, -.03, .03) * sw, 16, dt)]; P.run = damp(P.run || 0, P.sprint && P.ground ? 1 : 0, 9, dt); P.sl = damp(P.sl || 0, P.slideT > 0 ? 1 : 0, 10, dt); P.draw = damp(P.draw === undefined ? 1 : P.draw, 0, 9, dt); P.toss = max(0, (P.toss || 0) - dt * 2.2);
   const a = P.ads, b = P.bob * (1 - a * .9) * lerp(.35, 1, min(1, sw)), q = P.reloadT > 0 ? 1 - P.reloadT / G.reload : 0, R = P.reloadT > 0 ? sin(PI * clamp(q) ** .8) : 0, r = P.run, t = Game.real, down = P.draw * .3 + (P.cook ? .07 : 0) + .35 * sin(PI * clamp(P.kitT / 1.2)) ** .5 * (P.kitT > 0);
   const M = blade ? Melee.pose(P, cam, dt) : xfMul(cam.m, xf(lerp(long ? .120 : .145, 0, a) + sin(P.bobT) * .011 * b - P.sway[0] * .4 - r * .04, lerp(long ? -.158 : -.135, -(G.sight || .0525), a) - abs(cos(P.bobT)) * .012 * b + P.sway[1] * .3 - r * .05 + R * .03 - down, lerp(long ? -.40 : -.46, long ? -.27 : -.40, a) + P.kickZ * .045 * G.kick, P.sway[0] * .8 + r * .55 + R * (long ? .22 : .35), P.kickZ * (long ? .05 : .17) * G.kick * (1 - a * .5) - r * .35 + R * (long ? .18 : .32) - P.sway[1] * .7 - down, P.sl * .35 + R * -.4 + P.sway[0] * .5));
   const hand = viewHand(P, cam), H = People.HOLD, poly = { m: MAT.POLY }, st = { m: MAT.GUN }, PZ = Hands.POSES, T = cam.m, at = (y, z) => long ? (k === 'smg' ? H.v(y, z) : H.l(y, z)) : H.v(y, z);
@@ -1863,7 +1863,7 @@ const World = (() => {
   }
 
   // ---------- the shifting ----------
-  function wipe() { for (const c of [...W.cells.values()]) dropCell(c); for (const e of [...W.edges.values()]) dropEdge(e); W.solids = []; W.props = []; W.loose = []; W.debris = []; W.fallers = []; W.rigs = []; W.depth = 0; W.shifts = 0; W.queue = []; W.mutT = 14; W.cell = null; W.level = W.sky = hm = null; W.fell = 0; for (const z of W.zones || [{ land: W.land }]) GFX.free(z.land); W.land = W.zones = W.zone = W.gates = W.beyond = ZG = null; }
+  function wipe() { sight_ = null; asking = []; for (const c of [...W.cells.values()]) dropCell(c); for (const e of [...W.edges.values()]) dropEdge(e); W.solids = []; W.props = []; W.loose = []; W.debris = []; W.fallers = []; W.rigs = []; W.depth = 0; W.shifts = 0; W.queue = []; W.mutT = 14; W.cell = null; W.level = W.sky = hm = null; W.fell = 0; for (const z of W.zones || [{ land: W.land }]) GFX.free(z.land); W.land = W.zones = W.zone = W.gates = W.beyond = ZG = null; }
   /* A level: { n, at(I, J) -> area type, field, sky, hills, flat(I, J), ground: {mat, col}, ... }. load() prepares, loadStep() builds a little at a time and returns 0..1 */
   function load(L) {
     wipe(); size(L.n); ox = oz = 0; if (L.zones) { const n = L.n; ZG = new Array(n * n).fill(null); W.zones = L.zones.map((z, i) => { const q = { id: i, I: z.I, J: z.J, n: z.n, x0: z.I * C, z0: z.J * C, x1: (z.I + z.n) * C, z1: (z.J + z.n) * C, L: { ...z.L, n } }; for (let j = 0; j < z.n; j++) for (let k = 0; k < z.n; k++) ZG[(z.J + j) * n + z.I + k] = q; return q; }); hm = null; hmax = 0; for (const z of W.zones) if (z.L.hills) landscape(z.L, z); L.at = (I, J) => { const z = ZG[J * n + I]; return z && z.L.at(I - z.I, J - z.J); }; }
@@ -1986,14 +1986,20 @@ const World = (() => {
   const los = (a, b) => { const d = V.sub(b, a), l = V.len(d); if (l < .01) return true; const h = ray(a, V.mul(d, 1 / l), l, { any: 1 }); return !h; };
 
   // What can a given eye see? Bit 1: a standing body in this cell, bit 2: a crouched one.
-  function computeVis(eye, out) {
-    out.fill(0); const R = 44, ei = gi(eye[0] - ox), ej = gi(eye[2] - oz);
-    if (hm && hilly(eye[0], eye[2])) { // open country: look further, at half the detail
-      const Q = 64; for (let l = 0; l < (tiers ? NL : 1); l++) for (let j = max(0, (ej - Q) & ~1); j < min(NZ - 1, ej + Q); j += 2) for (let i = max(0, (ei - Q) & ~1); i < min(NX - 1, ei + Q); i += 2) { const k = l * N2 + j * NX + i; if (l && !deck[k]) continue; const x = cx(k) + .25, z = cz(k) + .25, y = ny[k], v = los(eye, [x, y + .7, z]) ? 3 : los(eye, [x, y + 1.5, z]) ? 1 : 0; out[k] = out[k + 1] = out[k + NX] = out[k + NX + 1] = v; } return out;
-    }
-    for (let l = 0; l < (tiers ? NL : 1); l++) for (let j = max(0, ej - R); j < min(NZ, ej + R); j++) for (let i = max(0, ei - R); i < min(NX, ei + R); i++) {
-      const k = l * N2 + j * NX + i; if (walk[k] === 2) continue; const x = cx(k), z = cz(k), y = ny[k]; out[k] = los(eye, [x, y + .7, z]) ? 3 : los(eye, [x, y + 1.5, z]) ? 1 : 0;
-    } return out;
+  // That takes a while, so it is worked out a few rows per frame, one squad after the other; until then a squad uses what it knew before.
+  let sight_ = null, asking = [];
+  function* seeing(eye, out) {
+    const open = hm && hilly(eye[0], eye[2]), Q = open ? 64 : 44, d = open ? 2 : 1, m = open ? .25 : 0, ei = gi(eye[0] - ox), ej = gi(eye[2] - oz), can = (k, x, z) => { const y = ny[k]; return los(eye, [x, y + 1.5, z]) ? los(eye, [x, y + .7, z]) ? 3 : 1 : 0; }; // open country: look further, at half the detail
+    for (let j = open ? max(0, (ej - Q) & ~1) : max(0, ej - Q); j < min(NZ - d + 1, ej + Q); j += d) { for (let l = 0; l < (tiers ? NL : 1); l++) for (let i = open ? max(0, (ei - Q) & ~1) : max(0, ei - Q); i < min(NX - d + 1, ei + Q); i += d) {
+      const k = l * N2 + j * NX + i; if (l && !deck[k] && (d === 1 || !deck[k + NX + 1]) || walk[k] === 2 && (d === 1 || walk[k + 1] === 2 && walk[k + NX] === 2 && walk[k + NX + 1] === 2)) continue; const v = can(k, cx(k) + m, cz(k) + m); out[k] = v; if (d === 2) out[k + 1] = out[k + NX] = out[k + NX + 1] = v;
+    } yield; }
+  }
+  function computeVis(eye, out) { out.fill(0); for (const _ of seeing(eye, out)); return out; }
+  function askVis(S) { if (sight_ && sight_.S === S || asking.includes(S)) return false; asking.push(S); return true; }
+  function seeStep(ms) {
+    if (sight_ && (sight_.out.length !== N2 * NL || sight_.at !== ox + oz * 7)) sight_ = null; if (!sight_) { let S; do S = asking.shift(); while (S && (!S.alive.length || S.vis.length !== N2 * NL)); if (!S) return; const eye = S.eye(), out = new Uint8Array(N2 * NL); sight_ = { S, eye, out, at: ox + oz * 7, g: seeing(eye, out) }; }
+    const t0 = performance.now(); let n; do n = sight_.g.next(); while (!n.done && performance.now() - t0 < ms); if (!n.done) return;
+    const { S, eye, out } = sight_; sight_ = null; S.vis = out; asking = asking.filter(q => V.dist(q.eye(), eye) > .6 || q.vis.length !== out.length || !(q.vis = out)); // squads that look for the same spot share
   }
 
   // ---------- path search: one Dijkstra flood answers "cheapest place that satisfies X" ----------
@@ -2007,20 +2013,22 @@ const World = (() => {
   }
   /* flood([x, y, z], penalty(i) -> extra cost, score(i, cost) -> lower is better / null) -> best {i, cost, path}
      Moves along a storey, up and down stairs, and one way only: down through a hole in the floor. */
-  function flood(p, penalty, score, maxCost = 60) {
-    const s = nearestFree(p[0], p[2], p[1]); cost.fill(1e9); from.fill(-1); done.fill(0); heapI = []; heapC = []; cost[s] = 0; push(s, 0); let best = -1, bs = 1e9;
+  // aim {x, z, r, first}: only places within r of (x, z) can count, so search towards them; first: the first one found is good enough
+  function flood(p, penalty, score, maxCost = 60, aim = null) {
+    if (aim && W.gates) aim = { first: aim.first, r: 1e9, x: 0, z: 0 }; const ax = aim ? aim.x : 0, az = aim ? aim.z : 0, ar = aim ? aim.r : 1e9, H = ar > 1e8 ? () => 0 : k => max(0, hypot(cx(k) - ax, cz(k) - az) - ar), first = aim && aim.first; if (ar < 1e8 && hypot(p[0] - ax, p[2] - az) - ar > maxCost) return null;
+    const s = nearestFree(p[0], p[2], p[1]); cost.fill(1e9); from.fill(-1); done.fill(0); heapI = []; heapC = []; cost[s] = 0; push(s, H(s)); let best = -1, bs = 1e9;
     while (heapI.length) {
-      const i = pop(); if (done[i]) continue; done[i] = 1; const c = cost[i]; if (c > maxCost || c > bs + 25) break;
-      if (!walk[i]) { const v = score(i, c); if (v !== null && v < bs) { bs = v; best = i; } }
+      const i = pop(); if (done[i]) continue; done[i] = 1; const c = cost[i], fc = c + H(i); if (fc > maxCost || fc > bs + 25) break;
+      if (!walk[i]) { const v = score(i, c); if (v !== null && v < bs) { bs = v; best = i; if (first) break; } }
       const o = i - i % N2, q0 = i - o, a = i % NX, b = floor(q0 / NX), vi = walk[i], sb = tiers && strB[q0];
       for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
         if (!di && !dj) continue; const I = a + di, J = b + dj; if (I < 0 || J < 0 || I >= NX || J >= NZ) continue;
         const q = J * NX + I; if (tiers && (sb || strB[q])) { // on or beside a staircase heights decide what connects
-          if (di && dj) continue; for (let l = 0; l < NL; l++) { const k = l * N2 + q; if (walk[k] === 2 || done[k] || (l && !deck[k]) || abs(ny[k] - ny[i]) > .45 || ((walk[k] || vi) && abs(ny[k] - ny[i]) > .1)) continue; const nc = c + .55 + (walk[k] ? 1.1 : 0) + (penalty ? penalty(k) : 0); if (nc < cost[k]) { cost[k] = nc; from[k] = i; push(k, nc); } } continue;
+          if (di && dj) continue; for (let l = 0; l < NL; l++) { const k = l * N2 + q; if (walk[k] === 2 || done[k] || (l && !deck[k]) || abs(ny[k] - ny[i]) > .45 || ((walk[k] || vi) && abs(ny[k] - ny[i]) > .1)) continue; const nc = c + .55 + (walk[k] ? 1.1 : 0) + (penalty ? penalty(k) : 0); if (nc < cost[k]) { cost[k] = nc; from[k] = i; push(k, nc + H(k)); } } continue;
         }
-        const k = o + q; if (o && !deck[k]) { if ((di && dj) || vi) continue; let l = o / N2 - 1; while (l && !deck[l * N2 + q]) l--; const g = l * N2 + q; if (ny[i] - ny[g] > 4 || walk[g] || done[g]) continue; const nc = c + 4 + (penalty ? penalty(g) : 0); if (nc < cost[g]) { cost[g] = nc; from[g] = i; push(g, nc); } continue; }
+        const k = o + q; if (o && !deck[k]) { if ((di && dj) || vi) continue; let l = o / N2 - 1; while (l && !deck[l * N2 + q]) l--; const g = l * N2 + q; if (ny[i] - ny[g] > 4 || walk[g] || done[g]) continue; const nc = c + 4 + (penalty ? penalty(g) : 0); if (nc < cost[g]) { cost[g] = nc; from[g] = i; push(g, nc + H(g)); } continue; }
         if (walk[k] === 2 || done[k]) continue; if (di && dj && (vi || walk[k] || walk[o + b * NX + I] || walk[o + J * NX + a])) continue;
-        const nc = c + (di && dj ? .707 : .5) + (walk[k] ? 1.1 : 0) + (penalty ? penalty(k) : 0); if (nc < cost[k]) { cost[k] = nc; from[k] = i; push(k, nc); }
+        const nc = c + (di && dj ? .707 : .5) + (walk[k] ? 1.1 : 0) + (penalty ? penalty(k) : 0); if (nc < cost[k]) { cost[k] = nc; from[k] = i; push(k, nc + H(k)); }
       }
       const gt = W.gates && W.gates.get(i); if (gt && !done[gt.k] && c + 1.2 < cost[gt.k]) { cost[gt.k] = c + 1.2; from[gt.k] = i; push(gt.k, c + 1.2); } // an open door into another dream
     }
@@ -2168,7 +2176,7 @@ const World = (() => {
       const ok = bothReady(e); d.want = ok && !(d.lock && d.lock()) && Game.actors().some(a => abs(a.p[1] - d.y) < 2.6 && hypot(a.p[0] - d.x, a.p[2] - d.z) < (d.want ? 2.5 : 2) && !a.veh) ? 1 : 0; const was = d.o; d.o = clamp(d.o + (d.want ? dt * 3.6 : -dt * 2.2)); if (was === 0 && d.o > 0) Snd.play('door', [d.x, d.y + 1.2, d.z], .8); if (was > 0 && d.o === 0) Snd.play('doorShut', [d.x, d.y + 1.2, d.z], .7);
     }
     for (const c of W.cells.values()) { const live = c.bake ? (c.lit ? 1 : 0) : 1, fl = c.flick && sin(Game.time * 23 + c.I * 7) * sin(Game.time * 7.3 + c.J * 3) > 1 - c.flick ? .25 : 1; c.power = damp(c.power, live, live ? 3 : 12, rdt); c.now = c.power * fl; if (c.rebake > 0 && (c.rebake -= rdt) <= 0 && !c.bake) c.bake = { row: 0, l: 0 }; }
-    bakeStep(3);
+    bakeStep(3); seeStep(2.5);
   }
   function kickLoose(p, r, f, up = 1) {
     for (const l of W.loose) { const d = V.sub([l.x, l.y + .2, l.z], p), n = V.len(d); if (n > r) continue; const k = f * (1 - n / r); l.on = null; l.sleep = 0; l.v[0] += d[0] / (n + .1) * k; l.v[2] += d[2] / (n + .1) * k; l.v[1] += k * .5 * up; for (let i = 0; i < 3; i++) l.w[i] += rnd(-1, 1) * k * 2 * (up ? 1 : i ? 0 : .5); }
@@ -2307,7 +2315,7 @@ const World = (() => {
   const power = () => { const a = new Float32Array(256), n = SPAN / C; for (const c of W.cells.values()) a[mod(c.J, n) * n + mod(c.I, n)] = c.now || 0; return a; };
 
   Object.defineProperties(W, Object.getOwnPropertyDescriptors({ get walk() { return walk; }, get vis() { return vis; }, set vis(v) { vis = v; }, get NX() { return NX; }, get NZ() { return NZ; }, get N2() { return N2; }, get ox() { return ox; }, get oz() { return oz; }, get PN() { return PN; }, get P2() { return P2; }, get NA() { return N2 * NL; }, get SPAN() { return SPAN; }, get hm() { return hm; }, get tiers() { return tiers; } })); size(3);
-  return Object.assign(W, { begin, follow, refresh, ray, los, near, ceil, cellAt, computeVis, flood, ci, cx, cz, cy, pi, px, pz, py, pnode, links, load, loadStep, main: () => [...W.cells.values()].filter(c => !W.zones || c.zone === W.zones[0]), zoneAt, setZone, rect, chunks, floorAt, slope, addRig, dropRig, addProp, setSolid, terr, refreshNow: refresh, gridTest, nearestFree, sink, hold, pathOK, canShove, ways, shoveDir, shove, finalBox, breakProp, hurtProp, breakGlass, propXf, moveBody, roof, update, kickLoose, lightAt, draw, power, blast, hitBlock, hitCeil, breakDoor, chunk, merge, box, floor: ground, edgesOf, sides, bothReady, openEdge, mutate, within, CS });
+  return Object.assign(W, { begin, follow, refresh, ray, los, near, ceil, cellAt, computeVis, askVis, flood, ci, cx, cz, cy, pi, px, pz, py, pnode, links, load, loadStep, main: () => [...W.cells.values()].filter(c => !W.zones || c.zone === W.zones[0]), zoneAt, setZone, rect, chunks, floorAt, slope, addRig, dropRig, addProp, setSolid, terr, refreshNow: refresh, gridTest, nearestFree, sink, hold, pathOK, canShove, ways, shoveDir, shove, finalBox, breakProp, hurtProp, breakGlass, propXf, moveBody, roof, update, kickLoose, lightAt, draw, power, blast, hitBlock, hitCeil, breakDoor, chunk, merge, box, floor: ground, edgesOf, sides, bothReady, openEdge, mutate, within, CS });
 })();
 
 </script>
@@ -2529,7 +2537,7 @@ const ACTIONS = {
       if (s.t < 0 || e.ammo <= 0) return true;
     }, stop(e) { e.S.release(e); },
   },
-  getSight: { pre: 0, add: F.SIGHT, del: F.COVER, cost: () => 4, start(e) { e.s = { t: 6 }; return e.goWhere((i, c) => World.vis[i] & 1 ? c : null); }, run(e, dt) { e.s.t -= dt; e.gunTo = .8; return e.sees || e.follow(dt, 3.6) || e.s.t < 0; } },
+  getSight: { pre: 0, add: F.SIGHT, del: F.COVER, cost: () => 4, start(e) { e.s = { t: 6 }; return e.goWhere((i, c) => World.vis[i] & 1 ? c : null, null, { x: e.S.lk.p ? e.S.lk.p[0] : 0, z: e.S.lk.p ? e.S.lk.p[2] : 0, r: e.S.lk.p ? 47 : 1e9, first: 1 }); }, run(e, dt) { e.s.t -= dt; e.gunTo = .8; return e.sees || e.follow(dt, 3.6) || e.s.t < 0; } },
   melee: {
     pre: F.NEAR, add: F.HIT, cost: () => .3, start(e) { e.s = { t: 0 }; return true; },
     run(e, dt) { e.s.t += dt; e.face(bearing(e.p, ...e.flat(Player.p)) + PI, dt, 16); e.meleeT = e.s.t / .62; e.walkTo(e.s.t < .32 ? Player.p : e.p, dt, 3); if (!e.s.hit && e.s.t > .32) { e.s.hit = 1; if (V.dist(e.p, Player.p) < 1.9 && Melee.strike(e, 22) === 'parry') return; } if (e.s.t > .62) { e.meleeT = 0; return true; } },
@@ -2594,7 +2602,7 @@ class Squad {
     this.time = 100; this.contact = false; this.lk = { p: [0, 0, 0], v: [0, 0], t: -99 }; this.alive = []; this.said = {}; this.tokens = new Set();
     this.flipAt = 0; this.nadeAt = 112; this.blockAt = 104; this.lastBurst = 0; this.needFire = 0; this.visAt = 0; this.roleAt = 0; this.sayAt = 0; this.still = 0; this.anchor = [0, 0, 0]; this.swaps = 0;
     this.prob = new Float32Array(World.P2 * NL); this.probT = 0; this.vis = new Uint8Array(World.NA);
-    spawns.forEach(([x, z, y], i) => { const e = guns && FOES[guns[i]] ? new FOES[guns[i]](this, x, z, i) : new Soldier(this, x, z, i, guns && guns[i]); e.p[1] = World.cy(World.ci(x, z, y || 0)); e.pose(0); this.alive.push(e); }); this.fillProb(this.prob, 13);
+    spawns.forEach(([x, z, y], i) => { const e = guns && FOES[guns[i]] ? new FOES[guns[i]](this, x, z, i) : new Soldier(this, x, z, i, guns && guns[i]); e.p[1] = World.cy(World.ci(x, z, y || 0)); e.pose(0); this.alive.push(e); }); this.hot = []; this.fillProb(13);
   }
   eye() { return [this.lk.p[0], this.lk.p[1] + 1.5, this.lk.p[2]]; }
   say(e, k, force) {
@@ -2618,14 +2626,14 @@ class Squad {
     this.seedProb(q); if (loud && this.contact) { this.lk.p = q; this.lk.v = [0, 0]; this.lk.t = this.time - 2.5; this.visAt = 0; }
     if (this.time > (this.heardAt || 0)) { this.heardAt = this.time + 3; this.say(e, 'heard'); this.alert = true; this.alive.forEach(a => { if (a.role === 'search' || a.role === 'patrol') a.drop(); }); }
   }
-  seedProb(p) { this.prob.fill(0); this.prob[World.pi(p[0], p[2], min(p[1], World.cy(World.ci(p[0], p[2], p[1])) + .5))] = 1; }
+  seedProb(p) { const P = this.prob, k = World.pi(p[0], p[2], min(p[1], World.cy(World.ci(p[0], p[2], p[1])) + .5)); for (const q of this.hot) P[q] = 0; P[k] = 1; this.hot = [k]; }
 
   update(dt) {
     this.time += dt; const S = this; World.vis = S.vis; if (S.win !== World.ox + World.oz * 7) { S.win = World.ox + World.oz * 7; S.visAt = 0; S.visKey = ""; } S.alive = S.alive.filter(e => !e.dead); if (!S.alive.length) return;
     const since = S.time - S.lk.t, fighting = S.contact && since < 5;
     if (fighting) {
       if (d2(S.lk.p, S.anchor) > 2.2) { S.anchor = [...S.lk.p]; S.still = 0; } else S.still += dt;
-      if (S.time > S.visAt) { S.visAt = S.time + .55; const c = S.lk.p.join() + World.ver; if (c !== S.visKey) { S.visKey = c; World.computeVis(S.eye(), S.vis); } }
+      if (S.time > S.visAt) { S.visAt = S.time + .55; const c = S.lk.p.join() + World.ver; if (c !== S.visKey && World.askVis(S)) S.visKey = c; }
     }
     if (since > 1 || !S.contact) S.trackProb(dt, since);
     if (S.time > S.roleAt || S.mode !== (fighting ? 'fight' : 'search')) S.assign(fighting);
@@ -2633,22 +2641,23 @@ class Squad {
   }
 
   // Occupancy map: "where could he be by now?" spreads like gas, and is wiped wherever somebody looks.
+  // Only the squares that hold something are kept in mind (hot), because the whole map would take far too long.
   trackProb(dt, since) {
-    this.probT -= dt; if (this.probT > 0) return; this.probT = .25 + rnd(.05); const { prob } = this, n = new Float32Array(prob.length), rate = this.contact ? .5 : .12;
-    if (this.contact && since < 1.5) this.seedProb(this.lk.p); const P = this.prob;
-    for (let k = 0; k < P.length; k++) { const w = P[k]; if (w < 2e-4) continue; const nb = World.links(k); if (!nb.length) continue; n[k] += w * (1 - rate); for (const q of nb) n[q] += w * rate / nb.length; }
-    let sum = 0;
-    for (let k = 0; k < n.length; k++) {
-      if (n[k] < 2e-4) { n[k] = 0; continue; } const x = World.px(k), z = World.pz(k), y = World.py(k);
-      for (const e of this.alive) { const r = hypot(x - e.p[0], z - e.p[2]); if (r < 14 && (r < 1.5 || abs(angDiff(atan2(-(x - e.p[0]), -(z - e.p[2])), e.yaw)) < .95) && World.los(e.eye(), [x, y + 1, z])) { n[k] *= .08; break; } }
-      sum += n[k];
+    this.probT -= dt; if (this.probT > 0) return; const far = !this.contact && !this.alert && !this.alive.some(e => d2(e.p, Player.p) < 80); this.probT = (far ? 1.2 : .25) + rnd(.05); const rate = this.contact ? .5 : .12;
+    if (this.contact && since < 1.5) this.seedProb(this.lk.p); const P = this.prob, L = P.length, n = Squad.pad && Squad.pad.length === L ? Squad.pad : (Squad.pad = new Float32Array(L)), hot = [], add = (k, v) => { if (!n[k]) hot.push(k); n[k] += v; };
+    for (const k of this.hot) { const w = P[k]; P[k] = 0; if (w < 2e-4) continue; const nb = World.links(k); if (!nb.length) continue; add(k, w * (1 - rate)); for (const q of nb) add(q, w * rate / nb.length); }
+    let sum = 0; const keep = [], eyes = this.alive.map(e => e.eye());
+    for (const k of hot) {
+      let v = n[k]; n[k] = 0; if (v < 2e-4) continue; const x = World.px(k), z = World.pz(k), y = World.py(k);
+      for (let i = 0; i < this.alive.length; i++) { const e = this.alive[i], r = hypot(x - e.p[0], z - e.p[2]); if (r < 14 && (r < 1.5 || abs(angDiff(atan2(-(x - e.p[0]), -(z - e.p[2])), e.yaw)) < .95) && World.los(eyes[i], [x, y + 1, z])) { v *= .08; break; } }
+      sum += v; P[k] = v; keep.push(k);
     }
-    if (sum > 1e-3) for (let k = 0; k < n.length; k++) n[k] /= sum; else { n.fill(0); this.fillProb(n, 15); } this.prob = n;
+    this.hot = keep; if (sum > 1e-3) for (const k of keep) P[k] /= sum; else this.fillProb(15);
   }
-  fillProb(n, r) { const p = this.alive[0].p; for (let k = 0; k < n.length; k++) { const x = World.px(k), z = World.pz(k); if (hypot(x - p[0], z - p[2]) < r && World.walk[World.pnode(k)] !== 2) n[k] = rnd(.3, 1) / 400; } }
+  fillProb(r) { const p = this.alive[0].p, P = this.prob; for (const k of this.hot) P[k] = 0; this.hot = []; for (let l = 0; l < NL; l++) for (let z = floor(p[2] - r); z <= p[2] + r; z++) for (let x = floor(p[0] - r); x <= p[0] + r; x++) { if (hypot(x + .5 - p[0], z + .5 - p[2]) >= r || x < World.ox || z < World.oz || x >= World.ox + World.SPAN || z >= World.oz + World.SPAN) continue; const k = l * World.P2 + World.pi(x + .5, z + .5) % World.P2; if (World.walk[World.pnode(k)] !== 2) { P[k] = rnd(.3, 1) / 400; this.hot.push(k); } } }
   searchTarget(e) {
     let b = null, bs = -1; const { prob } = this;
-    for (let k = 0; k < prob.length; k++) {
+    for (const k of this.hot) {
       if (prob[k] <= 0) continue; const x = World.px(k), z = World.pz(k), d = hypot(x - e.p[0], z - e.p[2]); if (d < 1.5 || d > 34) continue; let s = prob[k] / (d + 5) * rnd(.7, 1.3);
       for (const a of this.alive) if (a !== e && a.goal2) { const q = hypot(x - a.goal2[0], z - a.goal2[1]); if (q < 6) s *= q / 8 + .1; }
       if (s > bs) { bs = s; b = [x, z, World.py(k)]; }
@@ -2689,7 +2698,7 @@ class Squad {
       for (const q of claims) if (hypot(q[0] - x, q[1] - z) < 1.3) return null;
       const cv = S.coverAt(i); if (!cv) { if (!o.flank || !(vis[i] & 1)) return null; s += 6; } else if (cv.type === 'corner') s += .8;
       return s;
-    }, 48);
+    }, 48, { x: lk[0], z: lk[2], r: 19 });
     if (!r) return null; const x = World.cx(r.i), z = World.cz(r.i);
     if (o.flank) S.lastSide = Math.sign(angDiff(bearing(lk, x, z), ref)) || 1;
     return { path: r.path, cover: S.coverAt(r.i) || { hide: [x, z, World.cy(r.i)], fire: [x, z, World.cy(r.i)], type: 'low', open: 1 } };
@@ -2710,7 +2719,7 @@ class Squad {
   findBlock(e) {
     const lk = this.lk.p; if (d2(e.p, lk) < 5) return null;
     const cand = World.props.filter(p => p.act === 'topple' && !p.state && abs(p.y - e.p[1]) < .6 && !(p.claim && p.claim !== e && !p.claim.dead) && hypot(p.x - e.p[0], p.z - e.p[2]) < 7 && hypot(p.x - lk[0], p.z - lk[2]) > 3.5); if (!cand.length) return null;
-    const goal = World.nearestFree(e.p[0], e.p[2], e.p[1]), r = World.flood(lk, null, i => i === goal ? 0 : null, 40); if (!r) return null;
+    const goal = World.nearestFree(e.p[0], e.p[2], e.p[1]), r = World.flood(lk, null, i => i === goal ? 0 : null, 40, { x: e.p[0], z: e.p[2], r: .8, first: 1 }); if (!r) return null;
     const pts = []; let q = [lk[0], lk[2]]; for (const w of r.path) { const n = Math.ceil(hypot(w.x - q[0], w.z - q[1]) / .3); for (let i = 0; i < n; i++) pts.push([lerp(q[0], w.x, i / n), lerp(q[1], w.z, i / n)]); q = [w.x, w.z]; }
     let best = null;
     for (const p of cand) for (const dir of World.ways(p)) {
@@ -2801,8 +2810,8 @@ class Soldier {
   idle(dt) { this.stop(dt); this.crouchTo = this.S.contact ? .8 : 0; this.gunTo = this.S.contact ? .8 : .2; if (this.S.contact) this.aimAtTarget(dt); }
 
   // ----- movement -----
-  goWhere(score, pen) { const r = World.flood(this.p, pen, score, 70); if (!r) return false; this.path = r.path; this.dest = r.i; return true; }
-  goTo(x, z, direct, y = this.p[1]) { if (direct) { this.path = [{ x, z, y }]; this.dest = World.ci(x, z, y); return true; } const t = World.nearestFree(x, z, y); if (!this.goWhere(i => i === t ? 0 : null)) return false; if (hypot(World.cx(t) - x, World.cz(t) - z) < .4 && this.path.length) { const l = this.path[this.path.length - 1]; if (!l.vault) { l.x = x; l.z = z; } } return true; }
+  goWhere(score, pen, aim) { const r = World.flood(this.p, pen, score, 70, aim); if (!r) return false; this.path = r.path; this.dest = r.i; return true; }
+  goTo(x, z, direct, y = this.p[1]) { if (direct) { this.path = [{ x, z, y }]; this.dest = World.ci(x, z, y); return true; } const t = World.nearestFree(x, z, y); if (!this.goWhere(i => i === t ? 0 : null, null, { x: World.cx(t), z: World.cz(t), r: 0, first: 1 })) return false; if (hypot(World.cx(t) - x, World.cz(t) - z) < .4 && this.path.length) { const l = this.path[this.path.length - 1]; if (!l.vault) { l.x = x; l.z = z; } } return true; }
   goCover(f) { if (!f) return false; this.path = f.path; this.cover = f.cover; this.cover.flank = this.role === 'flank'; this.dest = World.ci(...f.cover.hide); this.s = { t: 0 }; return true; }
   runToCover(dt, quiet) {
     const s = this.s; s.t += dt; if (s.t > 9) return false; const hot = this.exposed();
@@ -2816,7 +2825,7 @@ class Soldier {
     const dx = w.x - this.p[0], dz = w.z - this.p[2], l = hypot(dx, dz);
     if (w.vault && !this.vault) { if (l > 3.2) { q.shift(); return false; } this.startVault(w); q.shift(); return false; }
     if (l < (q.length > 1 ? .22 : .1)) { if (w.drop && this.p[1] > w.y + 1) return false; q.shift(); return !q.length; }
-    if (World.ver !== this.pver) { this.pver = World.ver; if (!World.pathOK(this.p[0], this.p[2], w, this.p[1])) { const t = World.nearestFree(World.cx(this.dest), World.cz(this.dest), World.cy(this.dest)); if (!this.goWhere(i => i === t ? 0 : null)) { this.path = null; return true; } return false; } }
+    if (World.ver !== this.pver) { this.pver = World.ver; if (!World.pathOK(this.p[0], this.p[2], w, this.p[1])) { const t = World.nearestFree(World.cx(this.dest), World.cz(this.dest), World.cy(this.dest)); if (!this.goWhere(i => i === t ? 0 : null, null, { x: World.cx(t), z: World.cz(t), r: 0, first: 1 })) { this.path = null; return true; } return false; } }
     const sp = min(speed, l * 7 + .4); this.accel(dx / l * sp, dz / l * sp, dt); if (!strafing) { this.face(atan2(-dx, -dz), dt, 10); this.aimYaw = this.yaw; this.pitch = damp(this.pitch, 0, 8, dt); }
     this.stuck = this.speed < speed * .12 ? (this.stuck || 0) + dt : 0; if (this.stuck > 1.2) { this.stuck = 0; this.path = null; return true; }
     return false;
@@ -3034,7 +3043,7 @@ class Shield extends Soldier {
   think(dt) { // no cover for this one: it is the cover
     const S = this.S, P = Player; this.stag = max(0, this.stag - dt); this.bashT -= dt; if (this.shield <= 0 || S.mode !== 'fight' || this.fleeing || Game.threat(this)) return super.think(dt); if (this.act) this.drop();
     if (this.stag > 0) { this.stop(dt); this.crouchTo = .5; this.gunTo = .2; S.release(this); return; } const lk = S.lk.p, d = d2(this.p, lk); this.gunTo = 1; this.crouchTo = d > 9 ? .2 : .5; this.aimAtTarget(dt); S.say(this, 'shield');
-    if ((this.pathT -= dt) < 0) { this.pathT = .7; this.path = null; if (d > 3.4) this.goWhere((i, c) => hypot(World.cx(i) - lk[0], World.cz(i) - lk[2]) < 3 ? c : null); } if (this.path && this.path.length) this.follow(dt, d > 9 ? 2.6 : 1.7, true); else this.stop(dt);
+    if ((this.pathT -= dt) < 0) { this.pathT = .7; this.path = null; if (d > 3.4) this.goWhere((i, c) => hypot(World.cx(i) - lk[0], World.cz(i) - lk[2]) < 3 ? c : null, null, { x: lk[0], z: lk[2], r: 3, first: 1 }); } if (this.path && this.path.length) this.follow(dt, d > 9 ? 2.6 : 1.7, true); else this.stop(dt);
     if (this.sees && d < 1.7 && this.bashT < 0 && !P.dead) { this.bashT = 1.5; this.v = V.mul(dirOf(this.yaw), 5); Snd.play('shield', this.p, 1.2); if (Melee.strike(this, 16) === 'parry') this.stag = 1.6; }
     this.fT -= dt; if (this.ammo <= 0) { this.fT = 1.6; this.ammo = this.G.mag; Snd.play('reload', this.p); S.say(this, 'reload'); } if (this.sees && this.fT < 0 && this.burst <= 0 && S.token(this)) { this.burst = floor(rnd(2, 5)); this.fT = rnd(.9, 1.7); } if (this.sees && this.burst > 0) this.shoot(dt); else S.release(this);
   }
@@ -3051,7 +3060,7 @@ class Wraith extends Soldier {
     const S = this.S, P = Player; this.gunTo = .1; if (S.mode !== 'fight' && !(S.contact && S.time - S.lk.t < 12) || Game.threat(this) || this.fleeing) return super.think(dt); if (this.act) this.drop(); const lk = S.lk.p, d = d2(this.p, P.p); this.tm -= dt; this.lungeT -= dt; this.crouchTo = .25; this.aimAtTarget(dt, true);
     const far = (i, x = World.cx(i), z = World.cz(i)) => abs(angDiff(atan2(-(x - lk[0]), -(z - lk[2])), P.yaw));
     if (this.ph2 === 'stalk') {
-      if ((this.pathT -= dt) < 0 || !this.path) { this.pathT = 1.1; this.goWhere((i, c) => { const l = hypot(World.cx(i) - lk[0], World.cz(i) - lk[2]); return l < 2.6 || l > 7 ? null : c * .6 + abs(l - 4) + (far(i) < 1.3 ? 7 : 0); }, i => far(i) < .8 ? .8 : 0); } if (this.path && this.path.length) this.follow(dt, 4.4, true); else this.stop(dt); if (rnd() < dt * .2) Snd.play('wraith', this.p, .5);
+      if ((this.pathT -= dt) < 0 || !this.path) { this.pathT = 1.1; this.goWhere((i, c) => { const l = hypot(World.cx(i) - lk[0], World.cz(i) - lk[2]); return l < 2.6 || l > 7 ? null : c * .6 + abs(l - 4) + (far(i) < 1.3 ? 7 : 0); }, i => far(i) < .8 ? .8 : 0, { x: lk[0], z: lk[2], r: 7 }); } if (this.path && this.path.length) this.follow(dt, 4.4, true); else this.stop(dt); if (rnd() < dt * .2) Snd.play('wraith', this.p, .5);
       if (this.sees && this.lungeT < 0 && d < 5.6 && d > 1 && World.los([this.p[0], this.p[1] + .9, this.p[2]], [P.p[0], P.p[1] + .9, P.p[2]])) { this.ph2 = 'wind'; this.tm = [.62, .46, .34][opts.diff]; Snd.play('wraith', this.p, 1.8); }
     } else if (this.ph2 === 'wind') { this.crouchTo = .7; this.stop(dt); this.pushT = 0; if (this.tm < 0) { this.ph2 = 'lunge'; this.tm = .5; this.hit = 0; const q = V.norm([P.p[0] - this.p[0], 0, P.p[2] - this.p[2]]); this.ld = q; Snd.play('scrape', this.p, .8); } }
     else if (this.ph2 === 'lunge') { this.v = V.mul(this.ld, 11); this.moving = 1; this.meleeT = clamp(1 - this.tm / .5); if (!this.hit && d < 1.35 && abs(P.p[1] - this.p[1]) < 1.3) { this.hit = 1; const r = Melee.strike(this, 30); if (r === 'parry') return; if (r === 'hit') Snd.play('flesh', this.p, 1.4); } if (this.tm < 0 || this.hit) { this.meleeT = 0; this.ph2 = 'flee'; this.tm = rnd(1.6, 2.6); this.lungeT = rnd(2.2, 4); this.path = null; } }
@@ -3278,7 +3287,7 @@ class Brawler extends Soldier { // comes at you with something heavy, guards, an
       this.sw = max(0, this.sw - dt * 3); this.grd = this.sees && d < 7 && this.thrT > -9 ? 1 : 0; S.say(this, 'blade');
       if (open && d < G.reach + .1 && this.atk < 0) { this.ph2 = 'wind'; this.tm = this.wT = (.36 + G.wind) * [1.25, 1, .82][opts.diff]; this.side = rnd() < .5 ? 1 : -1; Snd.play('scrape', this.p, .5); }
       else if (open && this.spare > 0 && this.thrT < 0 && d > 5 && d < 15 && !P.mech) { this.ph2 = 'throw'; this.tm = .55; }
-      else if (d > 1.5 || !open) { if ((this.pathT -= dt) < 0 || !this.path) { this.pathT = .35; this.goWhere((i, c) => hypot(World.cx(i) - lk[0], World.cz(i) - lk[2]) < 1.1 && abs(World.cy(i) - lk[1]) < 1.3 ? c : null, i => this.side * angDiff(atan2(-(World.cx(i) - lk[0]), -(World.cz(i) - lk[2])), P.yaw) > 0 ? .25 : 0); } if (open && d < 4.5 && !World.walk[World.ci((this.p[0] + P.p[0]) / 2, (this.p[2] + P.p[2]) / 2, this.p[1])]) this.walkTo(P.p, dt, 4.6); else if (this.path && this.path.length) this.follow(dt, d > 4 ? 6 : 4.4, d < 6); else this.stop(dt); } else this.strafe(this.side, dt);
+      else if (d > 1.5 || !open) { if ((this.pathT -= dt) < 0 || !this.path) { this.pathT = this.goWhere((i, c) => hypot(World.cx(i) - lk[0], World.cz(i) - lk[2]) < 1.1 && abs(World.cy(i) - lk[1]) < 1.3 ? c : null, i => this.side * angDiff(atan2(-(World.cx(i) - lk[0]), -(World.cz(i) - lk[2])), P.yaw) > 0 ? .25 : 0, { x: lk[0], z: lk[2], r: 1.1, first: 1 }) ? .35 : rnd(1.5, 2.5); } if (open && d < 4.5 && !World.walk[World.ci((this.p[0] + P.p[0]) / 2, (this.p[2] + P.p[2]) / 2, this.p[1])]) this.walkTo(P.p, dt, 4.6); else if (this.path && this.path.length) this.follow(dt, d > 4 ? 6 : 4.4, d < 6); else this.stop(dt); } else this.strafe(this.side, dt);
     } else if (this.ph2 === 'wind') { this.grd = 0; this.sw = .45 * clamp(1 - this.tm / (this.wT || .5)); this.walkTo(P.p, dt, 2.2); if (this.tm < 0) { this.ph2 = 'hit'; this.tm = .3; this.did = 0; Snd.play('swing', this.p, 1.2); this.v = V.mul(dirOf(this.yaw), 4.2); } }
     else if (this.ph2 === 'hit') { this.sw = lerp(1, .45, clamp(this.tm / .3)); this.moving = 1; if (!this.did && this.tm < .2) { this.did = 1; if (d < G.reach + .25 && lev && abs(angDiff(atan2(-(P.p[0] - this.p[0]), -(P.p[2] - this.p[2])), this.yaw)) < .9) { const r = Melee.strike(this, 14 + G.dmg * .17); if (r === 'hit') Snd.play(G.stick ? 'slash' : 'thump', null, 1); if (r === 'parry') return; } } if (this.tm < 0) { this.ph2 = 'close'; this.atk = rnd(.25, 1.1); if (rnd() < .35) this.atk = .02; } }
     else { this.stop(dt); this.throwT = clamp(1 - this.tm / .55) * .9 + .02; if (this.tm < .22 && !this.did2) { this.did2 = 1; this.spare--; const o = V.add(this.p, [0, 1.6, 0]), t = P.at(P.h * .75), l = V.dist(o, t), v = V.mul(V.norm(V.sub(t, o)), 17); v[1] += 4 * l / 17; Melee.toss(this, this.spare > 0 || this.blade === 'knife' ? 'knife' : this.blade, o, v); Game.thrown[Game.thrown.length - 1].from = this; if (this.spare < 1) this.blade = 'knife'; } if (this.tm < 0) { this.did2 = 0; this.throwT = 0; this.ph2 = 'close'; this.thrT = rnd(4, 8); } }
@@ -3355,8 +3364,15 @@ const VEH = {
 };
 const vehName = v => (VEH[v.k] || {}).n || 'Ship';
 
+// The flattest free spot near p that a vehicle of radius r can stand on
+function parking(p, r, taken = []) {
+  let b = p, bs = 1e9; for (let d = 0; d <= 16; d += 2) for (let i = 0, n = d ? 12 : 1; i < n; i++) {
+    const x = p[0] + cos(i * 2 * PI / n) * d, z = p[2] + sin(i * 2 * PI / n) * d, c = World.cellAt(x, z); if (!c || taken.some(q => hypot(q.p[0] - x, q.p[2] - z) < (q.R + r) * 1.7)) continue; const y = World.floorAt(x, z); let lo = y, hi = y; for (let a = 0; a < 8; a++) { const h = World.floorAt(x + cos(a * PI / 4) * r * 1.9, z + sin(a * PI / 4) * r * 1.9); lo = min(lo, h); hi = max(hi, h); }
+    const s = (hi - lo) * 1.5 + d * .06 + max(0, abs(y - p[1]) - 3) * .4 + (World.near(x, z, r * 1.6).some(q => !q.ride && q.y1 > y + .3 && q.y0 < y + 3) ? 40 : 0); if (s < bs) { bs = s; b = [x, y, z]; }
+  } return b;
+}
 class Vehicle {
-  constructor(k, p, yaw) { Object.assign(this, { k, veh: 1, mech: 1, p: [...p], v: [0, 0, 0], yaw, pitch: 0, roll: 0, turn: 0, spin: 0, boot: 0, view: 0, cool: 0, mt: 0, gy: 0, gp: 0, barrel: 0, steer: 0, hurtT: 9, lockT: 0, V_: VEH[k] || {}, kick: 0, tr: [0, 0], ph: 0, sit: k === 'strider' ? 1 : 0 }); const q = this.V_; if (q.hp) Object.assign(this, { hp: q.hp, max: q.hp, r: q.r, h: q.h, cap: q.cap, shots: q.cap, up: q.up, hr: q.hr }); this.park(); Game.vehicles.push(this); }
+  constructor(k, p, yaw) { Object.assign(this, { k, veh: 1, mech: 1, p: [...p], v: [0, 0, 0], yaw, pitch: 0, roll: 0, turn: 0, spin: 0, boot: 0, view: 0, cool: 0, mt: 0, gy: 0, gp: 0, barrel: 0, steer: 0, hurtT: 9, lockT: 0, V_: VEH[k] || {}, kick: 0, tr: [0, 0], ph: 0, sit: k === 'strider' ? 1 : 0 }); const q = this.V_; if (q.hp) Object.assign(this, { hp: q.hp, max: q.hp, r: q.r, h: q.h, cap: q.cap, shots: q.cap, up: q.up, hr: q.hr }); if (k !== 'strider') this.lie(1, 99); this.park(); Game.vehicles.push(this); }
   get M() { return xf(this.p[0], this.p[1], this.p[2], this.yaw, this.pitch, this.roll); }
   park() { const R = this.r * .85; this.solid = { x0: this.p[0] - R, x1: this.p[0] + R, z0: this.p[2] - R, z1: this.p[2] + R, y0: this.p[1] - .5, y1: this.p[1] + this.h * .75, ride: 1 }; World.solids.push(this.solid); World.dirty = true; }
   enter(P) { this.solid.gone = 1; World.solids = World.solids.filter(s => s !== this.solid); World.dirty = true; Game.vehicles = Game.vehicles.filter(v => v !== this); P.veh = this; P.cook = 0; P.slideT = 0; P.reloadT = 0; P.kitT = 0; P.lean = 0; P.ads = 0; P.yaw = this.yaw; P.pitch = -.08; this.boot = this.k === 'heli' ? 0 : .6; mouse.fire = mouse.held = mouse.aim = false; if (P.gear) P.gear.on = 0; Snd.play('mechUp', null, 1.1); if (this.V_.hello) Game.note(this.V_.hello); if (Game.story) Story.event('ride', this); }
@@ -3669,7 +3685,7 @@ const War = {
   /* cfg: posts [{p, n, team, r, fixed}], tix [a, b], size [a, b], rides [{k, p, yaw}] for you, arms [[kinds], [kinds]], air [a, b], end(won), mix: what soldiers carry, infinite: [0, 1] a side that never runs out */
   open(cfg) {
     Flow.scan(); Object.assign(this, { on: 1, cfg, n: 0, over: 0, t: 0, posts: cfg.posts.map((q, i) => ({ r: 9, ...q, p: ground(q.p), i, k: q.team === 0 ? 1 : q.team === 1 ? -1 : 0, L: String.fromCharCode(65 + i) })), tix: [...cfg.tix], max: [...cfg.tix], size: cfg.size || [10, 12], arms: [0, 1].map(t => ((cfg.arms || [])[t] || []).map(k => ({ k, t: rnd(4) }))), air: [0, 1].map(t => [...Array(((cfg.air || [])[t]) || 0)].map(() => ({ t: rnd(6, 14) }))), rides: (cfg.rides || []).map(q => ({ ...q, t: 0, v: null })), crowds: [new Crowd(), new Crowd()], spawnT: [0, 0], bleedT: 5, score: { kills: 0, deaths: 0, caps: 0, pts: 0 }, shot: null, asked: 0, at: null, _prey: null });
-    this.crowds[1].cap = [2, 3, 5][opts.diff]; this.allies = this.crowds[0].alive; Game.squads.push(this.crowds[1]); for (const r of this.rides) { r.p = ground(r.p); r.v = new Vehicle(r.k, r.p, r.yaw || 0); r.v.col = this.paint[0]; r.v.mk = TEAMS[0].c; } for (const t of [0, 1]) for (let i = 0; i < this.size[t]; i++) this.spawn(t, 1); $('war').hidden = false; this.terr = null; if (cfg.ask !== 0) this.ask(1);
+    this.crowds[1].cap = [2, 3, 5][opts.diff]; this.allies = this.crowds[0].alive; Game.squads.push(this.crowds[1]); const taken = []; for (const r of this.rides) { const R = (VEH[r.k] || {}).r || 3; r.p = parking(ground(r.p), R, taken); taken.push({ p: r.p, R }); r.v = new Vehicle(r.k, r.p, r.yaw || 0); r.v.col = this.paint[0]; r.v.mk = TEAMS[0].c; } for (const t of [0, 1]) for (let i = 0; i < this.size[t]; i++) this.spawn(t, 1); $('war').hidden = false; this.terr = null; if (cfg.ask !== 0) this.ask(1);
   },
   close() { if (!this.on) return; this.on = 0; this.allies = []; this.posts = []; this.over = 0; $('war').hidden = true; $('deploy').hidden = true; $('way').textContent = ''; },
   prey(team) { if (!this._prey) this._prey = [[...this.crowds[1].alive, ...Game.squads.filter(s => s !== this.crowds[1]).flatMap(s => s.alive)], [...this.allies, ...(Player.dead || Game.mode === 'deploy' ? [] : [Player])]]; return this._prey[team]; },
@@ -4439,7 +4455,7 @@ const Battles = {
     Game.enter(L);
   },
   over(won) { const m = BATTLES[this.at]; if (won) { opts.won = { ...(opts.won || {}), [m.id]: 1 }; saveOpts(); } Game.msg(won ? 'Victory' : 'Defeat', 4, won ? 'They have nobody left to send' : 'We have nobody left to send'); Snd.play(won ? 'rank' : 'flagLost', null, 1); Game.later(4, () => this.result(won)); },
-  result(won, text) { if (Game.mode === 'menu' || Game.story) return; const s = War.score; Game.mode = 'deploy'; for (const k in keys) keys[k] = false; mouse.fire = mouse.held = mouse.aim = false; Game.msg('', 0); if (document.exitPointerLock) document.exitPointerLock(); document.body.classList.remove('playing'); $('deploy').hidden = false; $('dask').hidden = true; $('dend').hidden = false; $('dwon').textContent = won ? 'Victory' : 'Defeat'; $('dsum').textContent = text || `${s.kills} enemies brought down, ${s.deaths} times down yourself, ${s.caps} flags taken.\nRank ${Perks.rank()}.${Perks.points > 0 ? ' A perk is waiting in the menu.' : ''}`; $('dagain').focus({ preventScroll: true }); },
+  result(won, text) { if (Game.mode === 'menu' || Game.story) return; const s = War.score; Game.mode = 'deploy'; for (const k in keys) keys[k] = false; mouse.fire = mouse.held = mouse.aim = false; Game.msg('', 0); if (document.exitPointerLock) document.exitPointerLock(); document.body.classList.remove('playing'); $('deploy').hidden = false; $('dask').hidden = true; $('dend').hidden = false; $('dwon').textContent = won ? 'Victory' : 'Defeat'; $('dsum').textContent = text || `Enemies brought down: ${s.kills}. Times they got you: ${s.deaths}. Flags taken: ${s.caps}.\nRank ${Perks.rank()}.${Perks.points > 0 ? ' A perk is waiting in the menu.' : ''}`; $('dagain').focus({ preventScroll: true }); },
 };
 
 </script>
@@ -5006,7 +5022,7 @@ const Menu = {
   big() { document.body.classList.toggle('big', opts.big === 1 || (opts.big < 0 && !!Pad.on)); },
   init() {
     for (const b of document.querySelectorAll('[data-go]')) b.addEventListener('click', () => this.show(b.dataset.go)); for (const b of document.querySelectorAll('[data-role]')) b.addEventListener('click', () => this.start(b.dataset.role));
-    $('go').addEventListener('click', () => { if (Game.mode === 'pause') play(); else this.show('role'); }); $('cont').addEventListener('click', () => play('story')); const part = n => { this.part = n; $('rolep').textContent = n ? 'Part Two: The Open Doors. Five missions with helicopters, tanks, walkers and a space battle. It starts after the end of Part One, but it can be played first.' : 'Part One: Four Floors Down. Six missions, mostly on foot.'; $('part').textContent = n ? 'Play Part One instead' : 'Skip to Part Two'; }; part(0); $('part').addEventListener('click', () => part(this.part ? 0 : 1)); $('endless').addEventListener('click', () => play('endless')); $('quit').addEventListener('click', () => Game.toMenu()); $('mapb').addEventListener('click', () => { play(); Game.map(1); }); $('mapx').addEventListener('click', () => Game.map(0));
+    $('go').addEventListener('click', () => { if (Game.mode === 'pause') play(); else this.show('role'); }); $('cont').addEventListener('click', () => play('story')); const part = n => { this.part = n; $('rolep').textContent = n ? 'Part Two: The Open Doors. Five missions with helicopters, tanks, walkers and a space battle. It starts after the end of Part One, but it can be played first.' : 'Part One: Four Floors Down. Six missions, mostly on foot.'; $('part').textContent = n ? 'Play Part One instead' : 'Skip to Part Two'; const T = n ? ['You are Rook. The job is done, but some of the people you met on the way will not wake up. You go back in to fetch them.', 'You are Adrian Vale. You are awake, and you still hear the war behind the doors. Somebody in there is calling for you.'] : ['You are Rook. You know it is a dream, because you broke in. Four floors down, there is something a client wants.', 'You are Adrian Vale. It is an ordinary night, except that armed people keep coming, and your assistant has an answer for everything.']; document.querySelectorAll('#p-role [data-role] small').forEach((e, i) => { e.textContent = T[i]; }); }; part(0); $('part').addEventListener('click', () => part(this.part ? 0 : 1)); $('endless').addEventListener('click', () => play('endless')); $('quit').addEventListener('click', () => Game.toMenu()); $('mapb').addEventListener('click', () => { play(); Game.map(1); }); $('mapx').addEventListener('click', () => Game.map(0));
     $('dgo').addEventListener('click', () => War.deploy()); $('dquit').addEventListener('click', () => Game.toMenu()); $('dmenu').addEventListener('click', () => Game.toMenu()); $('dnext').addEventListener('click', () => { Game.toMenu(); this.show('battles'); }); $('dagain').addEventListener('click', () => { const i = Battles.at; Game.toMenu(); play('battle', i); }); $('pkreset').addEventListener('click', () => Perks.reset()); $('btl').addEventListener('click', () => 0);
     const num = (id, k) => { const e = $(id); e.value = opts[k]; e.addEventListener('input', () => { opts[k] = +e.value; saveOpts(); if (k === 'big') this.big(); }); }, tick = (id, k) => { const e = $(id); e.checked = !!opts[k]; e.addEventListener('change', () => { opts[k] = e.checked ? 1 : 0; saveOpts(); }); };
     for (const k of ['sens', 'sway', 'diff', 'psens', 'assist', 'big', 'bsize']) num(k, k); for (const k of ['gfx', 'peek', 'invert', 'rumble', 'voice']) tick(k, k); const say = () => { const q = Snd.voices(); $('vq').textContent = q === 'good' ? 'natural' : q === 'plain' ? 'basic; Microsoft Edge has more natural ones' : 'none found in this browser'; }; say(); if (window.speechSynthesis && speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', () => setTimeout(say, 50));
@@ -5422,7 +5438,7 @@ const Game = {
     if (P.cook && this.mode === 'play') { let [p, v] = P.arc(); const gu = P.B ? V.mul(Stick.up(P), -.6) : [0, -.6, 0]; for (let i = 0; i < 26; i++) { v = V.add(v, gu); const n = V.add(p, v, .05), d = V.sub(n, p), l = V.len(d), h = World.ray(p, V.mul(d, 1 / l), l); if (h) { const q = V.add(p, V.mul(d, 1 / l), h.t); GFX.put(BLEND, BALL, xf(...q), [.5, .5, .5], [1, .45, .15], { m: MAT.SOFT, a: .6, e: 1.5, add: .7 }); break; } p = n; if (i > 2) GFX.put(NOCAST, BALL, xf(...p), [.035, .035, .035], [1, .6, .25], { e: 1.4 }); } }
     for (const l of World.loose) if (l.item && seen([l.x, 0, l.z])) { const a = .22 + .12 * sin(this.real * 3.2); GFX.put(BLEND, BALL, xf(l.x, l.y + .05, l.z), [.8, .3, .8], l.item.k === 'med' ? [.3, 1, .5] : l.item.k === 'nade' || l.item.k === 'c4' ? [1, .5, .15] : GEAR[l.item.k] ? [.8, .45, 1] : [.5, .75, 1], { m: MAT.SOFT, a, e: .8, add: .9 }); }
     if (opts.ai) for (const e of this.foes()) { if (V.dist(e.p, P.p) > 28) continue; let q = [e.p[0], .06, e.p[2]]; for (const w of e.path || []) { const n = [w.x, .06, w.z]; GFX.limb(NOCAST, q, n, .02, .02, e.role === 'flank' ? [1, .5, .1] : [.2, .7, 1], { e: 1.5 }); q = n; } if (e.cover) GFX.put(NOCAST, CYL, xf(e.cover.hide[0], .03, e.cover.hide[1]), [.4, .02, .4], [.2, 1, .4], { e: .8 }); }
-    document.body.classList.toggle('calm', !!(World.level && World.level.calm)); if (this.mode !== 'menu' && !P.veh && !this.talk && !(World.level && World.level.calm)) drawViewGun(P, cam, rdt);
+    document.body.classList.toggle('calm', !!(World.level && World.level.calm)); if (this.mode !== 'menu' && this.mode !== 'deploy' && !P.veh && !this.talk && !(World.level && World.level.calm)) drawViewGun(P, cam, rdt);
     const look = (lv, zn, r, at, fog, c0) => { const sky = lv && lv.sky, two = c0 && c0.two && (!c0.field || c0.upper), l0 = two ? clamp(floor(at[1] / ST), 0, 2) : 0; return { ...(sky ? { sky, skya: zn && zn.L.amb || sky.amb } : {}), ...(lv ? { cn: lv.n, far: lv.far || 90, cast: r.cast } : {}), ...(sky && lv.field ? { sun: V.norm(sky.dir), shadow: lv.shadow || 70, base: at[1] - 2 } : two ? { base: l0 * ST, top: (l0 + 1) * ST - .3 } : {}), chunks: r.show, land: zn ? zn.land : World.land, zone: zn, center: [at[0], at[2]], fog, lights: lamps.filter(l => !zn || World.zoneAt(l.p[0], l.p[2]) === zn) }; }, lamps = Fx.lights.map(l => ({ p: l.p, r: l.r, c: V.mul(l.c, clamp(l.life / l.max + .3)) }));
     const all = { hq: opts.gfx, power: World.power(), flash: 0, time: this.real }, peer = E && { cam: pc, cut: Rifts.cut(E), quad: Rifts.quad(E), fx: { ...all, ...look(E.f.z.L, E.f.z, World.chunks(pc, E.f.z), V.add(E.f.p, E.f.Z, 2), E.f.c.fog, E.f.c) } };
     GFX.frame(cam, { ...look(World.level, World.zone, r0, at, this.fog, World.cellAt(at[0], at[2])), peer, hq: opts.gfx, grade: GRADE[World.level && World.level.theme], tint: P.mech && this.mode !== 'menu' ? 1 : 0, power: World.power(), flash: P.flash && !P.dead && this.mode !== 'menu' ? 1 : 0, time: this.real, slow: this.slow, hurt: this.hurtFx, dead: P.dead ? clamp(P.deadT) : 0, shocks: Fx.shocks });

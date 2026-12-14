@@ -6,10 +6,10 @@ and a story told in dreams, playable from two sides, in two parts: "Four Floors 
 It is a Christmas present for the owner's brother, who likes Battlefield and Star Wars Battlefront 2 (2005).
 No dependencies, no build step, no assets: everything is code. Keep it that way unless the owner asks otherwise.
 
-Published, both private:
+Published:
 - Version 5 (the old clinic story): https://claude.ai/artifact/Vi8tcjNeT4wNS1uUrUrean, slug `e87e3d48-dacb-4de7-8e5a-98823251fc93`.
-- Version 6 (this redesign): https://claude.ai/artifact/PWDAPEt8rwJBDco8CNfFT9, slug `b63d1d64-8551-48c0-be30-9cf4cfa619c4`.
-- Version 7 (Part Two, battles, space, perks): see the end of this file.
+- Version 6 (this redesign): https://claude.ai/artifact/PWDAPEt8rwJBDco8CNfFT9, slug `b63d1d64-8551-48c0-be30-9cf4cfa619c4`. Public since 2026-12-14 at the latest (the sharing was changed after publishing): ask before changing it.
+- Version 7 (Part Two, battles, space, perks), private: https://claude.ai/artifact/Pkvzu1np9fF94y9ioGduFu, slug `b84b4f6a-4838-4672-80f5-0ccd5ca6ad40`.
 
 Publish only the files in the project root that the game loads (index.html, the scripts it names, and sculptor.js, which models.js starts
 as a background worker), never `tools/`, `docs/`, `shelf/`, `gift/` or `versions/`.
@@ -62,6 +62,8 @@ They are not loaded. Some hooks for them remain in game.js (`Player.B`, `L.own`)
 
 ## Conventions
 - Forward is -Z. Transforms are 12-number arrays. Navigation grid: 0.5 m, 3 storeys of 3.6 m, 24 m cells.
+- Speed on big maps: never loop over the whole navigation grid per frame or per enemy. `World.refresh` redoes only the blocks that changed (`gridCheck()` tests that),
+  `World.flood` takes an `aim` so that it searches towards its goal, `World.askVis` works out what a squad can see a few rows per frame.
 - Draw with `GFX.put(layer, mesh, M, size, col, {m,a,e,add,t})`.
 - Enemies are fought with cover, flanking and suppression; nothing may float, and no route may dead-end.
 - Anything shown on screen must be reachable with a controller: menus carry `data-nav`, back buttons `data-back`; key names in tips use `{e}`-style marks or `<kbd>`, which pad.js translates.
@@ -90,15 +92,15 @@ They are not loaded. Some hooks for them remain in game.js (`Player.B`, `L.own`)
 - There is no remote: nothing is uploaded to GitHub. The commit identity is a local placeholder, so no private email is stored.
 
 ## Versions
-`versions/v1` to `v6` are snapshots of each published version (v5 and v6 = 2026-12-13). They are history: do not edit them, and leave
+`versions/v1` to `v7` are snapshots of each published version (v5 and v6 = 2026-12-13, v7 = 2026-12-14). They are history: do not edit them, and leave
 them out of searches. Add a new one whenever a version is published.
 
 ## Open points
-- Nobody has played the redesign by hand yet: difficulty, story pace and aim help were only tested by bots.
+- The owner played version 6 and liked it. Nobody has played Part Two, the battles or the space battle by hand yet: difficulty, pace and length were only tested by bots, which cannot die and mostly went on foot.
 - The controller was tested with a pretend one, not a real pad or an Xbox. Frame rate on an Xbox is unknown; the picture sharpness adapts by itself, and "Best graphics" can be turned off.
 - Voices use the browser's speech; quality varies, Edge usually has the best.
 
 ## Ideas for directions
-- Bring back the space battle and Magda's house from `shelf/` as edited missions.
+- Bring back Magda's house from `shelf/` as an edited mission.
 - An Xbox Developer Mode app.
 - A remake in an engine (Godot, Unity, Unreal) for a real console release; PlayStation needs Sony's private tools.
