@@ -89,7 +89,7 @@ const ACTIONS = {
       if (s.t < 0 || e.ammo <= 0) return true;
     }, stop(e) { e.S.release(e); },
   },
-  getSight: { pre: 0, add: F.SIGHT, del: F.COVER, cost: () => 4, start(e) { e.s = { t: 6 }; return e.goWhere((i, c) => World.vis[i] & 1 ? c : null); }, run(e, dt) { e.s.t -= dt; e.gunTo = .8; return e.sees || e.follow(dt, 3.6) || e.s.t < 0; } },
+  getSight: { pre: 0, add: F.SIGHT, del: F.COVER, cost: () => 4, start(e) { e.s = { t: 6 }; return e.goWhere((i, c) => World.vis[i] & 1 ? c : null, null, { x: e.S.lk.p ? e.S.lk.p[0] : 0, z: e.S.lk.p ? e.S.lk.p[2] : 0, r: e.S.lk.p ? 47 : 1e9, first: 1 }); }, run(e, dt) { e.s.t -= dt; e.gunTo = .8; return e.sees || e.follow(dt, 3.6) || e.s.t < 0; } },
   melee: {
     pre: F.NEAR, add: F.HIT, cost: () => .3, start(e) { e.s = { t: 0 }; return true; },
     run(e, dt) { e.s.t += dt; e.face(bearing(e.p, ...e.flat(Player.p)) + PI, dt, 16); e.meleeT = e.s.t / .62; e.walkTo(e.s.t < .32 ? Player.p : e.p, dt, 3); if (!e.s.hit && e.s.t > .32) { e.s.hit = 1; if (V.dist(e.p, Player.p) < 1.9 && Melee.strike(e, 22) === 'parry') return; } if (e.s.t > .62) { e.meleeT = 0; return true; } },
@@ -154,7 +154,7 @@ class Squad {
     this.time = 100; this.contact = false; this.lk = { p: [0, 0, 0], v: [0, 0], t: -99 }; this.alive = []; this.said = {}; this.tokens = new Set();
     this.flipAt = 0; this.nadeAt = 112; this.blockAt = 104; this.lastBurst = 0; this.needFire = 0; this.visAt = 0; this.roleAt = 0; this.sayAt = 0; this.still = 0; this.anchor = [0, 0, 0]; this.swaps = 0;
     this.prob = new Float32Array(World.P2 * NL); this.probT = 0; this.vis = new Uint8Array(World.NA);
-    spawns.forEach(([x, z, y], i) => { const e = guns && FOES[guns[i]] ? new FOES[guns[i]](this, x, z, i) : new Soldier(this, x, z, i, guns && guns[i]); e.p[1] = World.cy(World.ci(x, z, y || 0)); e.pose(0); this.alive.push(e); }); this.fillProb(this.prob, 13);
+    spawns.forEach(([x, z, y], i) => { const e = guns && FOES[guns[i]] ? new FOES[guns[i]](this, x, z, i) : new Soldier(this, x, z, i, guns && guns[i]); e.p[1] = World.cy(World.ci(x, z, y || 0)); e.pose(0); this.alive.push(e); }); this.hot = []; this.fillProb(13);
   }
   eye() { return [this.lk.p[0], this.lk.p[1] + 1.5, this.lk.p[2]]; }
   say(e, k, force) {
@@ -178,14 +178,14 @@ class Squad {
     this.seedProb(q); if (loud && this.contact) { this.lk.p = q; this.lk.v = [0, 0]; this.lk.t = this.time - 2.5; this.visAt = 0; }
     if (this.time > (this.heardAt || 0)) { this.heardAt = this.time + 3; this.say(e, 'heard'); this.alert = true; this.alive.forEach(a => { if (a.role === 'search' || a.role === 'patrol') a.drop(); }); }
   }
-  seedProb(p) { this.prob.fill(0); this.prob[World.pi(p[0], p[2], min(p[1], World.cy(World.ci(p[0], p[2], p[1])) + .5))] = 1; }
+  seedProb(p) { const P = this.prob, k = World.pi(p[0], p[2], min(p[1], World.cy(World.ci(p[0], p[2], p[1])) + .5)); for (const q of this.hot) P[q] = 0; P[k] = 1; this.hot = [k]; }
 
   update(dt) {
     this.time += dt; const S = this; World.vis = S.vis; if (S.win !== World.ox + World.oz * 7) { S.win = World.ox + World.oz * 7; S.visAt = 0; S.visKey = ""; } S.alive = S.alive.filter(e => !e.dead); if (!S.alive.length) return;
     const since = S.time - S.lk.t, fighting = S.contact && since < 5;
     if (fighting) {
       if (d2(S.lk.p, S.anchor) > 2.2) { S.anchor = [...S.lk.p]; S.still = 0; } else S.still += dt;
-      if (S.time > S.visAt) { S.visAt = S.time + .55; const c = S.lk.p.join() + World.ver; if (c !== S.visKey) { S.visKey = c; World.computeVis(S.eye(), S.vis); } }
+      if (S.time > S.visAt) { S.visAt = S.time + .55; const c = S.lk.p.join() + World.ver; if (c !== S.visKey && World.askVis(S)) S.visKey = c; }
     }
     if (since > 1 || !S.contact) S.trackProb(dt, since);
     if (S.time > S.roleAt || S.mode !== (fighting ? 'fight' : 'search')) S.assign(fighting);
@@ -193,22 +193,23 @@ class Squad {
   }
 
   // Occupancy map: "where could he be by now?" spreads like gas, and is wiped wherever somebody looks.
+  // Only the squares that hold something are kept in mind (hot), because the whole map would take far too long.
   trackProb(dt, since) {
-    this.probT -= dt; if (this.probT > 0) return; this.probT = .25 + rnd(.05); const { prob } = this, n = new Float32Array(prob.length), rate = this.contact ? .5 : .12;
-    if (this.contact && since < 1.5) this.seedProb(this.lk.p); const P = this.prob;
-    for (let k = 0; k < P.length; k++) { const w = P[k]; if (w < 2e-4) continue; const nb = World.links(k); if (!nb.length) continue; n[k] += w * (1 - rate); for (const q of nb) n[q] += w * rate / nb.length; }
-    let sum = 0;
-    for (let k = 0; k < n.length; k++) {
-      if (n[k] < 2e-4) { n[k] = 0; continue; } const x = World.px(k), z = World.pz(k), y = World.py(k);
-      for (const e of this.alive) { const r = hypot(x - e.p[0], z - e.p[2]); if (r < 14 && (r < 1.5 || abs(angDiff(atan2(-(x - e.p[0]), -(z - e.p[2])), e.yaw)) < .95) && World.los(e.eye(), [x, y + 1, z])) { n[k] *= .08; break; } }
-      sum += n[k];
+    this.probT -= dt; if (this.probT > 0) return; const far = !this.contact && !this.alert && !this.alive.some(e => d2(e.p, Player.p) < 80); this.probT = (far ? 1.2 : .25) + rnd(.05); const rate = this.contact ? .5 : .12;
+    if (this.contact && since < 1.5) this.seedProb(this.lk.p); const P = this.prob, L = P.length, n = Squad.pad && Squad.pad.length === L ? Squad.pad : (Squad.pad = new Float32Array(L)), hot = [], add = (k, v) => { if (!n[k]) hot.push(k); n[k] += v; };
+    for (const k of this.hot) { const w = P[k]; P[k] = 0; if (w < 2e-4) continue; const nb = World.links(k); if (!nb.length) continue; add(k, w * (1 - rate)); for (const q of nb) add(q, w * rate / nb.length); }
+    let sum = 0; const keep = [], eyes = this.alive.map(e => e.eye());
+    for (const k of hot) {
+      let v = n[k]; n[k] = 0; if (v < 2e-4) continue; const x = World.px(k), z = World.pz(k), y = World.py(k);
+      for (let i = 0; i < this.alive.length; i++) { const e = this.alive[i], r = hypot(x - e.p[0], z - e.p[2]); if (r < 14 && (r < 1.5 || abs(angDiff(atan2(-(x - e.p[0]), -(z - e.p[2])), e.yaw)) < .95) && World.los(eyes[i], [x, y + 1, z])) { v *= .08; break; } }
+      sum += v; P[k] = v; keep.push(k);
     }
-    if (sum > 1e-3) for (let k = 0; k < n.length; k++) n[k] /= sum; else { n.fill(0); this.fillProb(n, 15); } this.prob = n;
+    this.hot = keep; if (sum > 1e-3) for (const k of keep) P[k] /= sum; else this.fillProb(15);
   }
-  fillProb(n, r) { const p = this.alive[0].p; for (let k = 0; k < n.length; k++) { const x = World.px(k), z = World.pz(k); if (hypot(x - p[0], z - p[2]) < r && World.walk[World.pnode(k)] !== 2) n[k] = rnd(.3, 1) / 400; } }
+  fillProb(r) { const p = this.alive[0].p, P = this.prob; for (const k of this.hot) P[k] = 0; this.hot = []; for (let l = 0; l < NL; l++) for (let z = floor(p[2] - r); z <= p[2] + r; z++) for (let x = floor(p[0] - r); x <= p[0] + r; x++) { if (hypot(x + .5 - p[0], z + .5 - p[2]) >= r || x < World.ox || z < World.oz || x >= World.ox + World.SPAN || z >= World.oz + World.SPAN) continue; const k = l * World.P2 + World.pi(x + .5, z + .5) % World.P2; if (World.walk[World.pnode(k)] !== 2) { P[k] = rnd(.3, 1) / 400; this.hot.push(k); } } }
   searchTarget(e) {
     let b = null, bs = -1; const { prob } = this;
-    for (let k = 0; k < prob.length; k++) {
+    for (const k of this.hot) {
       if (prob[k] <= 0) continue; const x = World.px(k), z = World.pz(k), d = hypot(x - e.p[0], z - e.p[2]); if (d < 1.5 || d > 34) continue; let s = prob[k] / (d + 5) * rnd(.7, 1.3);
       for (const a of this.alive) if (a !== e && a.goal2) { const q = hypot(x - a.goal2[0], z - a.goal2[1]); if (q < 6) s *= q / 8 + .1; }
       if (s > bs) { bs = s; b = [x, z, World.py(k)]; }
@@ -249,7 +250,7 @@ class Squad {
       for (const q of claims) if (hypot(q[0] - x, q[1] - z) < 1.3) return null;
       const cv = S.coverAt(i); if (!cv) { if (!o.flank || !(vis[i] & 1)) return null; s += 6; } else if (cv.type === 'corner') s += .8;
       return s;
-    }, 48);
+    }, 48, { x: lk[0], z: lk[2], r: 19 });
     if (!r) return null; const x = World.cx(r.i), z = World.cz(r.i);
     if (o.flank) S.lastSide = Math.sign(angDiff(bearing(lk, x, z), ref)) || 1;
     return { path: r.path, cover: S.coverAt(r.i) || { hide: [x, z, World.cy(r.i)], fire: [x, z, World.cy(r.i)], type: 'low', open: 1 } };
@@ -270,7 +271,7 @@ class Squad {
   findBlock(e) {
     const lk = this.lk.p; if (d2(e.p, lk) < 5) return null;
     const cand = World.props.filter(p => p.act === 'topple' && !p.state && abs(p.y - e.p[1]) < .6 && !(p.claim && p.claim !== e && !p.claim.dead) && hypot(p.x - e.p[0], p.z - e.p[2]) < 7 && hypot(p.x - lk[0], p.z - lk[2]) > 3.5); if (!cand.length) return null;
-    const goal = World.nearestFree(e.p[0], e.p[2], e.p[1]), r = World.flood(lk, null, i => i === goal ? 0 : null, 40); if (!r) return null;
+    const goal = World.nearestFree(e.p[0], e.p[2], e.p[1]), r = World.flood(lk, null, i => i === goal ? 0 : null, 40, { x: e.p[0], z: e.p[2], r: .8, first: 1 }); if (!r) return null;
     const pts = []; let q = [lk[0], lk[2]]; for (const w of r.path) { const n = Math.ceil(hypot(w.x - q[0], w.z - q[1]) / .3); for (let i = 0; i < n; i++) pts.push([lerp(q[0], w.x, i / n), lerp(q[1], w.z, i / n)]); q = [w.x, w.z]; }
     let best = null;
     for (const p of cand) for (const dir of World.ways(p)) {
@@ -361,8 +362,8 @@ class Soldier {
   idle(dt) { this.stop(dt); this.crouchTo = this.S.contact ? .8 : 0; this.gunTo = this.S.contact ? .8 : .2; if (this.S.contact) this.aimAtTarget(dt); }
 
   // ----- movement -----
-  goWhere(score, pen) { const r = World.flood(this.p, pen, score, 70); if (!r) return false; this.path = r.path; this.dest = r.i; return true; }
-  goTo(x, z, direct, y = this.p[1]) { if (direct) { this.path = [{ x, z, y }]; this.dest = World.ci(x, z, y); return true; } const t = World.nearestFree(x, z, y); if (!this.goWhere(i => i === t ? 0 : null)) return false; if (hypot(World.cx(t) - x, World.cz(t) - z) < .4 && this.path.length) { const l = this.path[this.path.length - 1]; if (!l.vault) { l.x = x; l.z = z; } } return true; }
+  goWhere(score, pen, aim) { const r = World.flood(this.p, pen, score, 70, aim); if (!r) return false; this.path = r.path; this.dest = r.i; return true; }
+  goTo(x, z, direct, y = this.p[1]) { if (direct) { this.path = [{ x, z, y }]; this.dest = World.ci(x, z, y); return true; } const t = World.nearestFree(x, z, y); if (!this.goWhere(i => i === t ? 0 : null, null, { x: World.cx(t), z: World.cz(t), r: 0, first: 1 })) return false; if (hypot(World.cx(t) - x, World.cz(t) - z) < .4 && this.path.length) { const l = this.path[this.path.length - 1]; if (!l.vault) { l.x = x; l.z = z; } } return true; }
   goCover(f) { if (!f) return false; this.path = f.path; this.cover = f.cover; this.cover.flank = this.role === 'flank'; this.dest = World.ci(...f.cover.hide); this.s = { t: 0 }; return true; }
   runToCover(dt, quiet) {
     const s = this.s; s.t += dt; if (s.t > 9) return false; const hot = this.exposed();
@@ -376,7 +377,7 @@ class Soldier {
     const dx = w.x - this.p[0], dz = w.z - this.p[2], l = hypot(dx, dz);
     if (w.vault && !this.vault) { if (l > 3.2) { q.shift(); return false; } this.startVault(w); q.shift(); return false; }
     if (l < (q.length > 1 ? .22 : .1)) { if (w.drop && this.p[1] > w.y + 1) return false; q.shift(); return !q.length; }
-    if (World.ver !== this.pver) { this.pver = World.ver; if (!World.pathOK(this.p[0], this.p[2], w, this.p[1])) { const t = World.nearestFree(World.cx(this.dest), World.cz(this.dest), World.cy(this.dest)); if (!this.goWhere(i => i === t ? 0 : null)) { this.path = null; return true; } return false; } }
+    if (World.ver !== this.pver) { this.pver = World.ver; if (!World.pathOK(this.p[0], this.p[2], w, this.p[1])) { const t = World.nearestFree(World.cx(this.dest), World.cz(this.dest), World.cy(this.dest)); if (!this.goWhere(i => i === t ? 0 : null, null, { x: World.cx(t), z: World.cz(t), r: 0, first: 1 })) { this.path = null; return true; } return false; } }
     const sp = min(speed, l * 7 + .4); this.accel(dx / l * sp, dz / l * sp, dt); if (!strafing) { this.face(atan2(-dx, -dz), dt, 10); this.aimYaw = this.yaw; this.pitch = damp(this.pitch, 0, 8, dt); }
     this.stuck = this.speed < speed * .12 ? (this.stuck || 0) + dt : 0; if (this.stuck > 1.2) { this.stuck = 0; this.path = null; return true; }
     return false;

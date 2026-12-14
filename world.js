@@ -228,7 +228,7 @@ const World = (() => {
   }
 
   // ---------- the shifting ----------
-  function wipe() { for (const c of [...W.cells.values()]) dropCell(c); for (const e of [...W.edges.values()]) dropEdge(e); W.solids = []; W.props = []; W.loose = []; W.debris = []; W.fallers = []; W.rigs = []; W.depth = 0; W.shifts = 0; W.queue = []; W.mutT = 14; W.cell = null; W.level = W.sky = hm = null; W.fell = 0; for (const z of W.zones || [{ land: W.land }]) GFX.free(z.land); W.land = W.zones = W.zone = W.gates = W.beyond = ZG = null; }
+  function wipe() { sight_ = null; asking = []; for (const c of [...W.cells.values()]) dropCell(c); for (const e of [...W.edges.values()]) dropEdge(e); W.solids = []; W.props = []; W.loose = []; W.debris = []; W.fallers = []; W.rigs = []; W.depth = 0; W.shifts = 0; W.queue = []; W.mutT = 14; W.cell = null; W.level = W.sky = hm = null; W.fell = 0; for (const z of W.zones || [{ land: W.land }]) GFX.free(z.land); W.land = W.zones = W.zone = W.gates = W.beyond = ZG = null; }
   /* A level: { n, at(I, J) -> area type, field, sky, hills, flat(I, J), ground: {mat, col}, ... }. load() prepares, loadStep() builds a little at a time and returns 0..1 */
   function load(L) {
     wipe(); size(L.n); ox = oz = 0; if (L.zones) { const n = L.n; ZG = new Array(n * n).fill(null); W.zones = L.zones.map((z, i) => { const q = { id: i, I: z.I, J: z.J, n: z.n, x0: z.I * C, z0: z.J * C, x1: (z.I + z.n) * C, z1: (z.J + z.n) * C, L: { ...z.L, n } }; for (let j = 0; j < z.n; j++) for (let k = 0; k < z.n; k++) ZG[(z.J + j) * n + z.I + k] = q; return q; }); hm = null; hmax = 0; for (const z of W.zones) if (z.L.hills) landscape(z.L, z); L.at = (I, J) => { const z = ZG[J * n + I]; return z && z.L.at(I - z.I, J - z.J); }; }
@@ -351,14 +351,20 @@ const World = (() => {
   const los = (a, b) => { const d = V.sub(b, a), l = V.len(d); if (l < .01) return true; const h = ray(a, V.mul(d, 1 / l), l, { any: 1 }); return !h; };
 
   // What can a given eye see? Bit 1: a standing body in this cell, bit 2: a crouched one.
-  function computeVis(eye, out) {
-    out.fill(0); const R = 44, ei = gi(eye[0] - ox), ej = gi(eye[2] - oz);
-    if (hm && hilly(eye[0], eye[2])) { // open country: look further, at half the detail
-      const Q = 64; for (let l = 0; l < (tiers ? NL : 1); l++) for (let j = max(0, (ej - Q) & ~1); j < min(NZ - 1, ej + Q); j += 2) for (let i = max(0, (ei - Q) & ~1); i < min(NX - 1, ei + Q); i += 2) { const k = l * N2 + j * NX + i; if (l && !deck[k]) continue; const x = cx(k) + .25, z = cz(k) + .25, y = ny[k], v = los(eye, [x, y + .7, z]) ? 3 : los(eye, [x, y + 1.5, z]) ? 1 : 0; out[k] = out[k + 1] = out[k + NX] = out[k + NX + 1] = v; } return out;
-    }
-    for (let l = 0; l < (tiers ? NL : 1); l++) for (let j = max(0, ej - R); j < min(NZ, ej + R); j++) for (let i = max(0, ei - R); i < min(NX, ei + R); i++) {
-      const k = l * N2 + j * NX + i; if (walk[k] === 2) continue; const x = cx(k), z = cz(k), y = ny[k]; out[k] = los(eye, [x, y + .7, z]) ? 3 : los(eye, [x, y + 1.5, z]) ? 1 : 0;
-    } return out;
+  // That takes a while, so it is worked out a few rows per frame, one squad after the other; until then a squad uses what it knew before.
+  let sight_ = null, asking = [];
+  function* seeing(eye, out) {
+    const open = hm && hilly(eye[0], eye[2]), Q = open ? 64 : 44, d = open ? 2 : 1, m = open ? .25 : 0, ei = gi(eye[0] - ox), ej = gi(eye[2] - oz), can = (k, x, z) => { const y = ny[k]; return los(eye, [x, y + 1.5, z]) ? los(eye, [x, y + .7, z]) ? 3 : 1 : 0; }; // open country: look further, at half the detail
+    for (let j = open ? max(0, (ej - Q) & ~1) : max(0, ej - Q); j < min(NZ - d + 1, ej + Q); j += d) { for (let l = 0; l < (tiers ? NL : 1); l++) for (let i = open ? max(0, (ei - Q) & ~1) : max(0, ei - Q); i < min(NX - d + 1, ei + Q); i += d) {
+      const k = l * N2 + j * NX + i; if (l && !deck[k] && (d === 1 || !deck[k + NX + 1]) || walk[k] === 2 && (d === 1 || walk[k + 1] === 2 && walk[k + NX] === 2 && walk[k + NX + 1] === 2)) continue; const v = can(k, cx(k) + m, cz(k) + m); out[k] = v; if (d === 2) out[k + 1] = out[k + NX] = out[k + NX + 1] = v;
+    } yield; }
+  }
+  function computeVis(eye, out) { out.fill(0); for (const _ of seeing(eye, out)); return out; }
+  function askVis(S) { if (sight_ && sight_.S === S || asking.includes(S)) return false; asking.push(S); return true; }
+  function seeStep(ms) {
+    if (sight_ && (sight_.out.length !== N2 * NL || sight_.at !== ox + oz * 7)) sight_ = null; if (!sight_) { let S; do S = asking.shift(); while (S && (!S.alive.length || S.vis.length !== N2 * NL)); if (!S) return; const eye = S.eye(), out = new Uint8Array(N2 * NL); sight_ = { S, eye, out, at: ox + oz * 7, g: seeing(eye, out) }; }
+    const t0 = performance.now(); let n; do n = sight_.g.next(); while (!n.done && performance.now() - t0 < ms); if (!n.done) return;
+    const { S, eye, out } = sight_; sight_ = null; S.vis = out; asking = asking.filter(q => V.dist(q.eye(), eye) > .6 || q.vis.length !== out.length || !(q.vis = out)); // squads that look for the same spot share
   }
 
   // ---------- path search: one Dijkstra flood answers "cheapest place that satisfies X" ----------
@@ -372,20 +378,22 @@ const World = (() => {
   }
   /* flood([x, y, z], penalty(i) -> extra cost, score(i, cost) -> lower is better / null) -> best {i, cost, path}
      Moves along a storey, up and down stairs, and one way only: down through a hole in the floor. */
-  function flood(p, penalty, score, maxCost = 60) {
-    const s = nearestFree(p[0], p[2], p[1]); cost.fill(1e9); from.fill(-1); done.fill(0); heapI = []; heapC = []; cost[s] = 0; push(s, 0); let best = -1, bs = 1e9;
+  // aim {x, z, r, first}: only places within r of (x, z) can count, so search towards them; first: the first one found is good enough
+  function flood(p, penalty, score, maxCost = 60, aim = null) {
+    if (aim && W.gates) aim = { first: aim.first, r: 1e9, x: 0, z: 0 }; const ax = aim ? aim.x : 0, az = aim ? aim.z : 0, ar = aim ? aim.r : 1e9, H = ar > 1e8 ? () => 0 : k => max(0, hypot(cx(k) - ax, cz(k) - az) - ar), first = aim && aim.first; if (ar < 1e8 && hypot(p[0] - ax, p[2] - az) - ar > maxCost) return null;
+    const s = nearestFree(p[0], p[2], p[1]); cost.fill(1e9); from.fill(-1); done.fill(0); heapI = []; heapC = []; cost[s] = 0; push(s, H(s)); let best = -1, bs = 1e9;
     while (heapI.length) {
-      const i = pop(); if (done[i]) continue; done[i] = 1; const c = cost[i]; if (c > maxCost || c > bs + 25) break;
-      if (!walk[i]) { const v = score(i, c); if (v !== null && v < bs) { bs = v; best = i; } }
+      const i = pop(); if (done[i]) continue; done[i] = 1; const c = cost[i], fc = c + H(i); if (fc > maxCost || fc > bs + 25) break;
+      if (!walk[i]) { const v = score(i, c); if (v !== null && v < bs) { bs = v; best = i; if (first) break; } }
       const o = i - i % N2, q0 = i - o, a = i % NX, b = floor(q0 / NX), vi = walk[i], sb = tiers && strB[q0];
       for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
         if (!di && !dj) continue; const I = a + di, J = b + dj; if (I < 0 || J < 0 || I >= NX || J >= NZ) continue;
         const q = J * NX + I; if (tiers && (sb || strB[q])) { // on or beside a staircase heights decide what connects
-          if (di && dj) continue; for (let l = 0; l < NL; l++) { const k = l * N2 + q; if (walk[k] === 2 || done[k] || (l && !deck[k]) || abs(ny[k] - ny[i]) > .45 || ((walk[k] || vi) && abs(ny[k] - ny[i]) > .1)) continue; const nc = c + .55 + (walk[k] ? 1.1 : 0) + (penalty ? penalty(k) : 0); if (nc < cost[k]) { cost[k] = nc; from[k] = i; push(k, nc); } } continue;
+          if (di && dj) continue; for (let l = 0; l < NL; l++) { const k = l * N2 + q; if (walk[k] === 2 || done[k] || (l && !deck[k]) || abs(ny[k] - ny[i]) > .45 || ((walk[k] || vi) && abs(ny[k] - ny[i]) > .1)) continue; const nc = c + .55 + (walk[k] ? 1.1 : 0) + (penalty ? penalty(k) : 0); if (nc < cost[k]) { cost[k] = nc; from[k] = i; push(k, nc + H(k)); } } continue;
         }
-        const k = o + q; if (o && !deck[k]) { if ((di && dj) || vi) continue; let l = o / N2 - 1; while (l && !deck[l * N2 + q]) l--; const g = l * N2 + q; if (ny[i] - ny[g] > 4 || walk[g] || done[g]) continue; const nc = c + 4 + (penalty ? penalty(g) : 0); if (nc < cost[g]) { cost[g] = nc; from[g] = i; push(g, nc); } continue; }
+        const k = o + q; if (o && !deck[k]) { if ((di && dj) || vi) continue; let l = o / N2 - 1; while (l && !deck[l * N2 + q]) l--; const g = l * N2 + q; if (ny[i] - ny[g] > 4 || walk[g] || done[g]) continue; const nc = c + 4 + (penalty ? penalty(g) : 0); if (nc < cost[g]) { cost[g] = nc; from[g] = i; push(g, nc + H(g)); } continue; }
         if (walk[k] === 2 || done[k]) continue; if (di && dj && (vi || walk[k] || walk[o + b * NX + I] || walk[o + J * NX + a])) continue;
-        const nc = c + (di && dj ? .707 : .5) + (walk[k] ? 1.1 : 0) + (penalty ? penalty(k) : 0); if (nc < cost[k]) { cost[k] = nc; from[k] = i; push(k, nc); }
+        const nc = c + (di && dj ? .707 : .5) + (walk[k] ? 1.1 : 0) + (penalty ? penalty(k) : 0); if (nc < cost[k]) { cost[k] = nc; from[k] = i; push(k, nc + H(k)); }
       }
       const gt = W.gates && W.gates.get(i); if (gt && !done[gt.k] && c + 1.2 < cost[gt.k]) { cost[gt.k] = c + 1.2; from[gt.k] = i; push(gt.k, c + 1.2); } // an open door into another dream
     }
@@ -533,7 +541,7 @@ const World = (() => {
       const ok = bothReady(e); d.want = ok && !(d.lock && d.lock()) && Game.actors().some(a => abs(a.p[1] - d.y) < 2.6 && hypot(a.p[0] - d.x, a.p[2] - d.z) < (d.want ? 2.5 : 2) && !a.veh) ? 1 : 0; const was = d.o; d.o = clamp(d.o + (d.want ? dt * 3.6 : -dt * 2.2)); if (was === 0 && d.o > 0) Snd.play('door', [d.x, d.y + 1.2, d.z], .8); if (was > 0 && d.o === 0) Snd.play('doorShut', [d.x, d.y + 1.2, d.z], .7);
     }
     for (const c of W.cells.values()) { const live = c.bake ? (c.lit ? 1 : 0) : 1, fl = c.flick && sin(Game.time * 23 + c.I * 7) * sin(Game.time * 7.3 + c.J * 3) > 1 - c.flick ? .25 : 1; c.power = damp(c.power, live, live ? 3 : 12, rdt); c.now = c.power * fl; if (c.rebake > 0 && (c.rebake -= rdt) <= 0 && !c.bake) c.bake = { row: 0, l: 0 }; }
-    bakeStep(3);
+    bakeStep(3); seeStep(2.5);
   }
   function kickLoose(p, r, f, up = 1) {
     for (const l of W.loose) { const d = V.sub([l.x, l.y + .2, l.z], p), n = V.len(d); if (n > r) continue; const k = f * (1 - n / r); l.on = null; l.sleep = 0; l.v[0] += d[0] / (n + .1) * k; l.v[2] += d[2] / (n + .1) * k; l.v[1] += k * .5 * up; for (let i = 0; i < 3; i++) l.w[i] += rnd(-1, 1) * k * 2 * (up ? 1 : i ? 0 : .5); }
@@ -672,5 +680,5 @@ const World = (() => {
   const power = () => { const a = new Float32Array(256), n = SPAN / C; for (const c of W.cells.values()) a[mod(c.J, n) * n + mod(c.I, n)] = c.now || 0; return a; };
 
   Object.defineProperties(W, Object.getOwnPropertyDescriptors({ get walk() { return walk; }, get vis() { return vis; }, set vis(v) { vis = v; }, get NX() { return NX; }, get NZ() { return NZ; }, get N2() { return N2; }, get ox() { return ox; }, get oz() { return oz; }, get PN() { return PN; }, get P2() { return P2; }, get NA() { return N2 * NL; }, get SPAN() { return SPAN; }, get hm() { return hm; }, get tiers() { return tiers; } })); size(3);
-  return Object.assign(W, { begin, follow, refresh, ray, los, near, ceil, cellAt, computeVis, flood, ci, cx, cz, cy, pi, px, pz, py, pnode, links, load, loadStep, main: () => [...W.cells.values()].filter(c => !W.zones || c.zone === W.zones[0]), zoneAt, setZone, rect, chunks, floorAt, slope, addRig, dropRig, addProp, setSolid, terr, refreshNow: refresh, gridTest, nearestFree, sink, hold, pathOK, canShove, ways, shoveDir, shove, finalBox, breakProp, hurtProp, breakGlass, propXf, moveBody, roof, update, kickLoose, lightAt, draw, power, blast, hitBlock, hitCeil, breakDoor, chunk, merge, box, floor: ground, edgesOf, sides, bothReady, openEdge, mutate, within, CS });
+  return Object.assign(W, { begin, follow, refresh, ray, los, near, ceil, cellAt, computeVis, askVis, flood, ci, cx, cz, cy, pi, px, pz, py, pnode, links, load, loadStep, main: () => [...W.cells.values()].filter(c => !W.zones || c.zone === W.zones[0]), zoneAt, setZone, rect, chunks, floorAt, slope, addRig, dropRig, addProp, setSolid, terr, refreshNow: refresh, gridTest, nearestFree, sink, hold, pathOK, canShove, ways, shoveDir, shove, finalBox, breakProp, hurtProp, breakGlass, propXf, moveBody, roof, update, kickLoose, lightAt, draw, power, blast, hitBlock, hitCeil, breakDoor, chunk, merge, box, floor: ground, edgesOf, sides, bothReady, openEdge, mutate, within, CS });
 })();
