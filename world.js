@@ -180,7 +180,7 @@ const World = (() => {
     return u ? { k: 'up', y: l.y + .12 + u.t } : l.y - (l.b || 0) < 3.6 && !l.was && floorAt(l.x, l.z, (l.b || 0) + .2) > (l.b || 0) - .3 ? { k: 'post' } : null;
   }
   // Before anything is lit: a lamp with nothing above it moves to where there is a ceiling or a wall; only then does it become a standing lamp, beside a wall
-  function settle(c) {
+  function settleLamps(c) {
     if (c.settled) return; c.settled = 1; const th = W.level && W.level.theme; for (const l of c.lamps) { if (l.hide) continue; const s = hold(l, c); if (s && s.k !== 'post') continue; const b = l.b || 0, at = (x, z) => ({ ...l, x, z }), ok = (x, z) => x > c.x + .6 && x < c.x + 23.4 && z > c.z + .6 && z < c.z + 23.4 && abs(floorAt(x, z, b + .2) - b) < .3 && los([l.x, l.y, l.z], [x, l.y, z]); let best = null;
       for (let r = 1; r < 4.6 && !best; r += .5) for (let i = 0; i < 12; i++) { const a = i * PI / 6, x = l.x + cos(a) * r, z = l.z + sin(a) * r; if (!ok(x, z)) continue; const h = hold(at(x, z), c); if (h && h.k !== 'post') { best = [x, z]; break; } }
       if (best) { [l.x, l.z] = best; continue; } if (th === 'city' && c.open) { l.hide = 1; continue; }
@@ -558,7 +558,7 @@ const World = (() => {
   // ---------- baked lighting: every texel asks each lamp "can I see you past the walls?" ----------
 
   function bakeStep(ms) { // a few rows per frame, nearest cell first; returns false when there is nothing to do
-    let c = null; for (const q of W.cells.values()) if (q.bake && (!c || (q.seen && !c.seen) || q === W.cell)) c = q; if (!c) return false; settle(c); const J = c.bake, t0 = performance.now();
+    let c = null; for (const q of W.cells.values()) if (q.bake && (!c || (q.seen && !c.seen) || q === W.cell)) c = q; if (!c) return false; settleLamps(c); const J = c.bake, t0 = performance.now();
     if (!J.col) { J.col = new Float32Array(LN * LN * 4); J.dir = new Float32Array(LN * LN * 4); J.all = c.st.solids.concat(c.field ? c.rocks.filter(s => !s.stone) : c.rocks); } const bs = J.l * ST, sky = c.open && (c.zone ? c.zone.L.sky : W.sky); if (!J.row) J.walls = J.all.filter(s => s.y1 > bs + 1.05);
     const hidden = (x, y, z, l, a, b, W) => { const X = l.x + a, Z = l.z + b, dx = 1 / (X - x || 1e-9), dy = 1 / (l.y - y), dz = 1 / (Z - z || 1e-9); for (const s of W) { const p = (s.x0 - x) * dx, q = (s.x1 - x) * dx, u = (s.z0 - z) * dz, v = (s.z1 - z) * dz, m = (s.y0 - y) * dy, w = (s.y1 - y) * dy, n = max(min(p, q), min(u, v), min(m, w)), f = min(max(p, q), max(u, v), max(m, w)); if (n < f && f > 0 && n < 1) return true; } return false; };
     const solid = (x, z) => !c.field && (x < c.x + .2 || z < c.z + .2 || x > c.x + C - .2 || z > c.z + C - .2) || low.some(s => x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1), lamps = c.lamps.filter(l => !l.dead), roofs0 = c.open ? J.walls.filter(s => s.y0 > bs + 1.2) : null, bare = !J.walls.length && !lamps.length, A = c.amb || (c.type === 'void' ? [0, 0, 0] : [.05, .055, .07]);
@@ -601,7 +601,7 @@ const World = (() => {
     const x = M[9] - c.x, z = M[11] - c.z, k = z < .5 ? ['x', c.I, c.J] : z > C - .5 ? ['x', c.I, c.J + 1] : x < .5 ? ['z', c.I, c.J] : ['z', c.I + 1, c.J], e = W.edges.get(k.join()); if (!e) return true; const p = M[10] > 3.5 ? e.hi : e.lo; return p.hp[bidx(p, k[0] === 'x' ? M[9] : e.x, M[10], k[0] === 'x' ? e.z : M[11])] > 0;
   }
   function redraw(o) {
-    if (!o.edge) settle(o); GFX.into(); o.redraw = 0;
+    if (!o.edge) settleLamps(o); GFX.into(); o.redraw = 0;
     if (o.edge) {
       const [a, b] = sides(o), A = (a && a.style) || GREY, B = (b && b.style) || GREY; drawPanel(o.lo, [[0, .5, A], [.5, 1, B]], SOLID); drawPanel(o.hi, [[0, .5, A], [.5, 1, B]], NOCAST); const X = o.ax === 'x', f = [.09, .10, .11], P_ = (u, y, su, sy, th, c = f, e) => GFX.put(e ? NOCAST : SOLID, BOX, X ? xf(u, y, o.z) : xf(o.x, y, u), X ? [su, sy, th] : [th, sy, su], c, { m: MAT.METAL, e });
       if (!o.shell) for (const d of o.doors) if (!d.gone) { const P = (u, y, ...r) => P_(u, d.y + y, ...r); P(d.u, 2.54, 2.3, .1, .5); P(d.u - 1.04, 1.25, .12, 2.5, .5); P(d.u + 1.04, 1.25, .12, 2.5, .5); P(d.u, .006, 2, .012, .44, [.16, .16, .16]); P(d.u, 2.68, .5, .07, .48, [.25, .9, .5], 1.1); }

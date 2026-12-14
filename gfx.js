@@ -367,7 +367,7 @@ uniform vec4 BN[120]; uniform float mdl; uniform mat4 VP; out float wy; void mai
   const QVS = H + `out vec2 uv; void main(){ uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2); gl_Position=vec4(uv*2.-1.,0,1); }`;
   const BFS = H + `in vec2 uv; out vec4 O; uniform sampler2D T; uniform vec2 d; uniform float th;
 void main(){ vec3 c=vec3(0); float w=0.; for(int i=-5;i<=5;i++){ float g=exp(-float(i*i)/9.); vec3 s=min(texture(T,uv+d*float(i)).rgb,vec3(20.)); if(th>0.) s=max(s-th,0.); c+=s*g; w+=g; } O=vec4(c/w,1.); }`;
-  const PFS = H + `in vec2 uv; out vec4 O; uniform sampler2D T,B,A; uniform vec4 sh[4]; uniform vec2 apx; uniform float slow,hurt,time,asp,dead,hq,ray,tint; uniform vec3 sun,gA,gB; uniform vec2 tpx;
+  const PFS = H + `in vec2 uv; out vec4 O; uniform sampler2D T,B,A; uniform vec4 sh[4]; uniform vec2 apx; uniform float slow,hurt,time,asp,dead,limbo,hq,ray,tint; uniform vec3 sun,gA,gB; uniform vec2 tpx;
 float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 void main(){ vec2 q=uv-.5; vec2 u=uv;
  for(int i=0;i<4;i++){ if(sh[i].w<=0.)continue; vec2 d=uv-sh[i].xy; d.x*=asp; float r=length(d); float k=smoothstep(.07,.0,abs(r-sh[i].z))*sh[i].w; u-=d/(r+.001)*k*.05; }
@@ -380,7 +380,7 @@ void main(){ vec2 q=uv-.5; vec2 u=uv;
  c+=texture(B,u).rgb*(.5+.5*slow); if(tint>0.) c=mix(c,c*vec3(1.08,.98,.80)+vec3(.006,.004,0.),tint);
  c*=1.-dot(q,q)*(.9+.7*slow);
  float g=dot(c,vec3(.3,.6,.1)); c=mix(c,vec3(g)*vec3(.86,1.,1.12),slow*.55);
- c=mix(c,vec3(g*1.1,g*.12,g*.1),clamp(hurt*dot(q,q)*3.2,0.,.9)); c=mix(c,vec3(g*.7,g*.06,g*.06),dead*.8);
+ c=mix(c,vec3(g*1.1,g*.12,g*.1),clamp(hurt*dot(q,q)*3.2,0.,.9)); c=mix(c,vec3(g*.7,g*.06,g*.06),dead*.8); c=mix(c,g*vec3(.93,1.,1.1),limbo*.88);
  c*=.94; c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); c=pow(clamp(c,0.,1.),vec3(1./2.2));
  c=mix(c,c*c*(3.-2.*c),.22); { float l=dot(c,vec3(.3,.6,.1)); c*=mix(gA,gB,smoothstep(.05,.8,l)); c=mix(vec3(l),c,1.06); } c+=(h(uv+fract(time))-.5)*.035; O=vec4(c,1.); }`;
 
@@ -523,7 +523,7 @@ void main(){ vec2 q=uv-.5; vec2 u=uv;
     const sh = new Float32Array(16);
     fx.shocks.slice(-4).forEach((s, i) => { const q = project(VP, s.p); if (q) sh.set([q[0], 1 - q[1], s.t * s.s / max(q[2], 1), (1 - s.t) * s.k], i * 4); });
     gl.uniform4fv(post.u.sh, sh);
-    for (const k of ['slow', 'hurt', 'time', 'dead']) gl.uniform1f(post.u[k], fx[k]); gl.uniform1f(post.u.asp, asp);
+    for (const k of ['slow', 'hurt', 'time', 'dead', 'limbo']) gl.uniform1f(post.u[k], fx[k] || 0); gl.uniform1f(post.u.asp, asp);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     api.VP = VP;
   }
