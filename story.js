@@ -13,6 +13,7 @@ const SKIES = {
   garden: { zen: [.09, .20, .30], hor: [.60, .50, .42], gnd: [.2, .22, .18], dir: [-.55, .48, .42], sun: [.9, .7, .45], sun2: [.98, .84, .62], amb: [.15, .20, .22], clouds: .35, stars: .25, moon: .62, moonAt: [.55, .42, -.7] },
 };
 const GROUND = { desert: { mat: MAT.SAND, col: [.62, .45, .27] }, snow: { mat: MAT.SNOW, col: [.60, .67, .76] }, garden: { mat: MAT.GRASS, col: [.14, .22, .08] } };
+const GRADE = { desert: [[.96, .97, 1.06], [1.05, 1.0, .93]], snow: [[.93, .98, 1.10], [1.0, 1.0, 1.02]], garden: [[.95, 1.0, 1.04], [1.04, 1.01, .94]], city: [[.92, .99, 1.10], [1.05, 1.0, .95]] }; // what the picture leans towards: in the shadows, in the light
 const FOG = { desert: [.60, .47, .34, .0048], dusk: [.50, .24, .15, .0052], snow: [.035, .055, .085, .0085], garden: [.38, .36, .32, .0058] };
 
 // ---------- maps ----------

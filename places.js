@@ -33,6 +33,12 @@ const THEMES = {
 const theme = () => THEMES[(World.level && World.level.theme) || 'desert'];
 function field(B, name, flat = 1) { const { c } = B, L = World.level || {}; Object.assign(c, { name, h: 400, open: 1, field: 1, two: 1, style: theme().wall, floor: theme().floor, amb: (L.sky && L.sky.amb) || [.2, .2, .2], fog: L.fog || [.3, .3, .3, .004] }); return theme(); }
 function growth(B, T, n) { B.scatter(n, (x, z, t) => { const [k, w, h, d] = pick(T.plants); B.prop(k, x, z, t ? w : d, h * rnd(.8, 1.2), t ? d : w); }); }
+// blades and dry scrub: only for the eye. k: how thick it stands
+const SCRUB = { garden: [210, [.21, .33, .08], .40, 1.2], desert: [16, [.40, .33, .16], .5, .8], snow: [10, [.30, .28, .22], .42, .6], city: [0] };
+function grassy(B, k = 1) {
+  const t = World.level && World.level.theme, S = SCRUB[t]; if (!S || !S[0]) return; const c = B.c, n = S[0] * k | 0, cl = []; for (let i = 0; i < 7; i++) cl.push([rnd(24), rnd(24)]);
+  for (let i = 0; i < n; i++) { let x = rnd(24), z = rnd(24); if (t !== 'garden' || rnd() < .4) { const q = pick(cl), a = rnd(2 * PI), r = rnd(2.4); x = clamp(q[0] + cos(a) * r, .2, 23.8); z = clamp(q[1] + sin(a) * r, .2, 23.8); } const X = c.x + x, Z = c.z + z, y = World.floor(X, Z), s = S[2] * rnd(.6, 1.35), m = xf(X, y - .02, Z, rnd(6.3)); c.deco.push({ a: [NOCAST, TUFT, m, [s * S[3] * 1.5, s, s * S[3] * 1.5], V.mul(S[1], rnd(.7, 1.3)), { m: MAT.BLADE }] }); }
+}
 const bagWall = (B, x, z, turn) => B.prop('sandbag', x, z, turn ? .7 : 2.2, .95, turn ? 2.2 : .7, { force: 1 });
 
 Object.assign(AREAS, {
@@ -78,8 +84,8 @@ Object.assign(AREAS, {
     B.lamps([[12, 6.2], [7, 14], [17, 14], [9, 19], [15, 19]], [1, .78, .52], 3.2, { y: 3, look: 'bulb', r: 9 }); for (let i = 0; i < 9; i++) B.deco(SOLID, BOX, 12 + rnd(-.4, .4), -.5 - i * .9, 24.5 + i * 2.4, rnd(2.4, 4), .3, 1.9, [.34, .30, .25], { m: MAT.WOOD });
   },
   // ---- open country ----
-  wild(B) { const T = field(B, ''); B.c.wild = 1; B.scatter(T.rocks * rnd(.3, 1.5) | 0, (x, z) => { const s = rnd(1.5, 5); B.rock(clamp(x, 4, 20), clamp(z, 4, 20), s * rnd(.8, 1.3), s * rnd(.5, 1.2), s, T.rock); }); growth(B, T, T.flakes ? 7 : 3); },
-  mesa(B) { const T = field(B, 'High stones'); B.c.wild = 1; for (let i = 0; i < 6; i++) { const a = i / 6 * 2 * PI + rnd(.5), s = rnd(4, 7); B.rock(12 + cos(a) * 7, 12 + sin(a) * 7, s, s * rnd(1.1, 2.2), s, T.rock); } growth(B, T, 4); B.spot('obj', 12, 12, 0); },
+  wild(B) { const T = field(B, ''); grassy(B, 1); B.c.wild = 1; B.scatter(T.rocks * rnd(.3, 1.5) | 0, (x, z) => { const s = rnd(1.5, 5); B.rock(clamp(x, 4, 20), clamp(z, 4, 20), s * rnd(.8, 1.3), s * rnd(.5, 1.2), s, T.rock); }); growth(B, T, T.flakes ? 7 : 3); },
+  mesa(B) { const T = field(B, 'High stones'); grassy(B, .7); B.c.wild = 1; for (let i = 0; i < 6; i++) { const a = i / 6 * 2 * PI + rnd(.5), s = rnd(4, 7); B.rock(12 + cos(a) * 7, 12 + sin(a) * 7, s, s * rnd(1.1, 2.2), s, T.rock); } growth(B, T, 4); B.spot('obj', 12, 12, 0); },
   camp(B) {
     const T = field(B, pick(['Forward camp', 'Supply camp', 'Field post'])); B.prop('tent', 6, 6, 3, 2.1, 4, { col: T.cloth }); B.prop('tent', 11, 5.6, 3, 2.1, 4, { col: T.cloth }); B.prop('truck', 18.5, 7, 2.2, 2.3, 5.2); B.prop('tank', 19, 14.5, 2.1, 2.3, 2.1); B.prop('generator', 6, 11.4, 1, 1.4, 2.2); for (const [x, z, t] of [[9, 19.5, 0], [11.4, 19.5, 0], [15, 18.6, 1], [4, 16, 1], [13.6, 11.6, 0], [16, 11.6, 0], [7, 15, 0]]) bagWall(B, x, z, t);
     B.scatter(7, (x, z) => rnd() < .4 ? B.prop('barrel', x, z, .6, .9, .6) : rnd() < .6 ? B.prop('crate', x, z, 1, 1, 1) : B.prop('crate2', x, z, 1, 2, 1)); if (B.prop('lamppost', 12, 14.6, .25, 4.4, .25)) B.lamp(12, 14.6, [1, .72, .38], 4, { y: 4.3, hide: 1, r: 11 }); B.spot('in', 12, 21, 0); B.spot('npc', 10, 16.6, PI); B.spot('ride', 19.5, 20, 0);

@@ -44,3 +44,6 @@ window.starts=(ms,role,h=6)=>sheet(ms.map(m=>()=>{mission(m,role);document.getEl
 window.hold=async(k,o={})=>{fp(k,o);const P=Player,b=window.__spot,cam={m:xf(b[0],b[1]+3.6,b[2],0,0,0),fov:1.2},views=[[-Math.PI/2,0],[Math.PI/2,0],[-.6,.9],[Math.PI*.8,-.2]],at=V.add(b,o.at||[.12,3.44,-.70]);
  const rig={x:b[0],z:b[2],p:b,draw(){const q=GFX.put,m=GFX.model,l=GFX.limb,f=x=>x===VIEW?SOLID:x;GFX.put=(L,...a)=>q(f(L),...a);GFX.model=(L,...a)=>m(f(L),...a);GFX.limb=(L,...a)=>l(f(L),...a);try{P.dead=false;dv(P,cam,1e-5)}finally{GFX.put=q;GFX.model=m;GFX.limb=l}}};
  World.rigs.push(rig);const dv=window.drawViewGun,cm=P.camera;window.drawViewGun=()=>{};try{await sheet(views.map(([y,p])=>()=>{const f=dirOf(y,p);P.dead=true;P.camera=()=>({m:xfLook(V.add(at,f,-(o.d||.75)),f),fov:o.fov||.6});Game.mode='test';for(const c of World.cells.values())c.seen=true;Game.draw(1e-5)}),2,640,480)}finally{P.camera=cm;P.dead=false;window.drawViewGun=dv;World.rigs.splice(World.rigs.indexOf(rig),1)}return __err};
+
+
+
