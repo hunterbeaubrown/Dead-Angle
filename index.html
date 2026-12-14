@@ -60,23 +60,30 @@ input{accent-color:#ff5a26}input[type=checkbox]{width:18px;height:18px}
 #map:not([hidden])~#hud,body:has(#map:not([hidden])) #hud{visibility:hidden}.over{position:fixed;inset:0;overflow:auto;background:#040506f0;padding:24px}#mapbox{display:flex;gap:28px;justify-content:center;align-items:flex-start;max-width:1250px;margin:0 auto;flex-wrap:wrap}#mapc{width:min(100%,calc(100vh - 48px));height:auto;max-width:820px;flex:1 1 320px;min-width:0}#mapside{flex:1 1 280px;max-width:380px}#mapside h2{font-size:28px;margin:0}#maplist{display:flex;flex-direction:column;gap:8px}#maplist h3{font-size:16px;font-weight:400;color:#ff9d3c;margin:10px 0 0}#maplist p{margin:0;color:#c6ccc8;font-size:16px}
 #goal .clock{display:block;font-size:34px;line-height:1.1;color:#ff9d3c;font-weight:400;font-variant-numeric:tabular-nums}#goal .side{margin-top:10px;color:#a9e9ff}#way .side{color:#bdefff}#way .side::before{background:#7fe0ff}
 .big #bars,.big #gun,.big #goal,.big #subs,.big #tip,.big #talk,.big #note,.big #msg,.big #area{zoom:1.35}.big #gun{left:282px}.big #way div{font-size:18px}.big #menu .col button,.big #mapside button{font-size:24px}.big .job small,.big .set,.big #maplist p,.big dd,.big #menu p{font-size:20px}.big #menu>div{width:min(620px,100%)}.big #menu .col{width:min(520px,100%)}.big #mapside{max-width:480px}
+#scope{position:absolute;inset:0;opacity:0;background:linear-gradient(#0000 calc(50% - .75px),#000c calc(50% - .75px) calc(50% + .75px),#0000 calc(50% + .75px)),linear-gradient(90deg,#0000 calc(50% - .75px),#000c calc(50% - .75px) calc(50% + .75px),#0000 calc(50% + .75px)),radial-gradient(circle at center,#0000 0 41vh,#020303 43vh)}
+#tix{position:absolute;left:50%;top:16px;transform:translateX(-50%);display:flex;gap:16px;align-items:center;flex-wrap:wrap;justify-content:center;text-shadow:0 1px 3px #000}#tix b{font-size:34px;line-height:1;font-variant-numeric:tabular-nums;min-width:64px}#tx0{color:#6db8ff;text-align:right}#tx1{color:#ff6a4a}#tix small{flex-basis:100%;text-align:center;font-size:14px;color:#c6ccc8}
+#flags{display:flex;gap:6px}#flags i{font-style:normal;font-size:15px;line-height:26px;width:28px;height:28px;text-align:center;border:1px solid #fff}#flags .me{outline:2px solid #fff;outline-offset:2px}#mini{position:absolute;left:30px;top:22px;width:170px;height:170px;opacity:.9}#way .post{color:var(--c)}#way .post::before{background:var(--c)}
+#xp{position:absolute;left:0;right:0;top:56%;text-align:center;font-size:15px;color:#cfe6ff;text-shadow:0 1px 3px #000;opacity:0;transition:opacity .3s}
+#dask{display:flex;gap:28px;justify-content:center;align-items:flex-start;flex-wrap:wrap;max-width:1250px;margin:0 auto}#dmap{width:min(100%,calc(100vh - 48px));height:auto;max-width:760px;flex:1 1 320px;min-width:0}#dside{flex:1 1 300px;max-width:400px;display:flex;flex-direction:column;gap:10px}#dside h2{margin:0}#dside p{margin:0;color:#c6ccc8}#dside h3{font-size:16px;font-weight:400;color:#ff9d3c;margin:8px 0 0}.jl{display:flex;flex-direction:column;gap:6px}.jl .job{padding:8px 16px;text-align:left;margin:0;min-height:44px}#deploy{background:#040506c0}#dend{max-width:440px;margin:18vh auto 0;display:flex;flex-direction:column;gap:10px}#dend button{margin:0;text-align:left}#dend h2{font-size:52px;margin:0}#dend p{white-space:pre-line;color:#c6ccc8;margin:0 0 10px}
+#pklist{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 14px;margin-bottom:18px}#pklist h3{font-size:17px;font-weight:400;color:#ff9d3c;margin:0}#pklist .job{margin:0;text-align:left;padding:10px 14px;font-size:17px;min-height:108px;display:flex;flex-direction:column;justify-content:flex-start}#menu:has(#p-perks:not([hidden]))>div{width:min(1060px,100%)}@media(max-width:820px){#pklist{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="hud">
   <div id="cross"><i></i><i></i><i></i><i></i></div><div id="mark"></div><div id="dmg"></div><div id="ai"></div>
-  <div id="msg"></div><div id="area"></div><div id="note"></div><div id="tip"></div><div id="depth"></div><div id="goal"></div><div id="way"></div><div id="lock"></div><div id="cone"></div><div id="locks"></div><div id="warn">Guided rounds locking on. Slide or get behind cover</div><div id="subs"></div><div id="talk"></div>
+  <div id="msg"></div><div id="area"></div><div id="note"></div><div id="tip"></div><div id="depth"></div><div id="goal"></div><div id="way"></div><div id="lock"></div><div id="cone"></div><div id="locks"></div><div id="scope"></div><div id="war" hidden><div id="tix"><b id="tx0"></b><span id="flags"></span><b id="tx1"></b><small id="tname"></small></div><canvas id="mini" width="170" height="170"></canvas></div><div id="xp"></div><div id="warn">Guided rounds locking on. Slide or get behind cover</div><div id="subs"></div><div id="talk"></div>
   <div id="bars"><label><span id="hpl">Health</span><div class="bar"><i id="hp"></i></div></label><label>Slow time<div class="bar"><i id="mt"></i></div></label></div>
   <div id="gun"><div id="ammo">15</div><div><div id="res"></div><div id="nades"></div><div id="gear"></div></div></div>
 </div>
 <div id="fade"><div></div><div></div></div>
 <div id="map" class="over" data-nav hidden><div id="mapbox"><canvas id="mapc" width="900" height="900"></canvas><div id="mapside"><h2 id="mapt"></h2><div id="maplist"></div><button id="mapx" class="ghost" data-back>Back to the game</button></div></div></div>
+<div id="deploy" class="over" data-nav hidden><div id="dask"><canvas id="dmap" width="720" height="720"></canvas><div id="dside"><h2 id="dtitle"></h2><p id="dtext"></p><button id="dgo" autofocus>Deploy</button><h3>Carry</h3><div id="dkits" class="jl"></div><h3>Come in at</h3><div id="dposts" class="jl"></div><button id="dquit" class="ghost">Leave</button></div></div><div id="dend" hidden><h2 id="dwon"></h2><p id="dsum"></p><button id="dagain" autofocus>Fight again</button><button id="dnext" class="ghost">Other battles</button><button id="dmenu" class="ghost">Main menu</button></div></div>
 <div id="menu" data-nav><div>
   <section class="page" id="p-main">
     <h1>Dead Angle</h1>
     <p id="lead">Four dreams, one inside the other, and something locked away at the bottom.</p><p id="where"></p>
-    <div class="col"><button id="cont" autofocus hidden>Continue</button><button id="go" autofocus>Play</button><button id="mapb" class="ghost" hidden>Map and side jobs</button><button id="mis" class="ghost" data-go="missions" hidden>Missions</button><button id="endless" class="ghost">Endless</button><button class="ghost" data-go="opts">Options</button><button class="ghost" data-go="ctl">Controls</button><button id="full" class="ghost">Fullscreen</button><button id="quit" class="ghost" hidden>Main menu</button></div>
+    <div class="col"><button id="cont" autofocus hidden>Continue</button><button id="go" autofocus>Play</button><button id="mapb" class="ghost" hidden>Map and side jobs</button><button id="mis" class="ghost" data-go="missions" hidden>Missions</button><button id="btl" class="ghost" data-go="battles">Battles</button><button id="endless" class="ghost">Endless</button><button class="ghost" data-go="perks">Perks</button><button class="ghost" data-go="opts">Options</button><button class="ghost" data-go="ctl">Controls</button><button id="full" class="ghost">Fullscreen</button><button id="quit" class="ghost" hidden>Main menu</button></div>
   </section>
   <section class="page" id="p-role" hidden>
     <h2>Whose side are you on?</h2>
@@ -84,6 +91,8 @@ input{accent-color:#ff5a26}input[type=checkbox]{width:18px;height:18px}
     <p class="fine">The same places, told from two sides. Starting again replaces the story you have saved.</p>
   </section>
   <section class="page" id="p-missions" hidden><h2>Missions</h2><p id="misrole"></p><div class="col" id="mislist"></div><div class="col"><button class="ghost" data-go="main" data-back>Back</button></div></section>
+  <section class="page" id="p-battles" hidden><h2>Battles</h2><p>Two armies, a handful of flags and a lot of vehicles. Hold more flags than they do, and their reinforcements run out first.</p><div class="set"><label>Size <select id="bsize"><option value="0">Small</option><option value="1">Normal</option><option value="2">Large</option></select></label></div><div class="col" id="btlist"></div><div class="col"><button class="ghost" data-go="main" data-back>Back</button></div></section>
+  <section class="page" id="p-perks" hidden><h2>Perks</h2><p id="pkpts"></p><div id="pklist"></div><div class="col"><button class="ghost" id="pkreset">Take all points back</button><button class="ghost" data-go="main" data-back>Back</button></div></section>
   <section class="page" id="p-opts" hidden><h2>Options</h2>
     <div class="set"><label>Difficulty <select id="diff"><option value="0">Relaxed</option><option value="1">Standard</option><option value="2">Brutal</option></select></label><label>Text size <select id="big"><option value="-1">Larger with a controller</option><option value="0">Normal</option><option value="1">Larger</option></select></label>
     <label>Mouse speed <input id="sens" type="range" min=".3" max="2.5" step=".05"></label><label>Stick speed <input id="psens" type="range" min=".4" max="2" step=".05"></label><label>Aim help on a controller <select id="assist"><option value="0">Off</option><option value=".5">A little</option><option value="1">Normal</option></select></label><label>Weapon sway <input id="sway" type="range" min="0" max="1.5" step=".05"></label>
@@ -110,10 +119,13 @@ input{accent-color:#ff5a26}input[type=checkbox]{width:18px;height:18px}
 <script src="melee.js"></script>
 <script src="vehicles.js"></script>
 <script src="smart.js"></script>
+<script src="war.js"></script>
+<script src="perks.js"></script>
 <script src="story.js"></script>
 <script src="city.js"></script>
 <script src="rifts.js"></script>
 <script src="heist.js"></script>
+<script src="battles.js"></script>
 <script src="pad.js"></script>
 <script src="menu.js"></script>
 <script src="game.js"></script>

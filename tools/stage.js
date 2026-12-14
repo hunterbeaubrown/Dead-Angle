@@ -47,3 +47,6 @@ window.hold=async(k,o={})=>{fp(k,o);const P=Player,b=window.__spot,cam={m:xf(b[0
 
 
 
+
+// stand at a place without hands or gun in the picture: look(p, distance, yaw, height, pitch, fov)
+window.look=(p,d,yaw,h=1.6,pitch=0,fov=.9)=>{const g=drawViewGun;Player.dead=true;Player.deadT=0;eyeAt([p[0]+Math.sin(yaw)*d,p[1]+h,p[2]+Math.cos(yaw)*d],yaw,pitch,fov);Player.dead=false};

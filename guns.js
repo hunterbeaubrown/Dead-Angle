@@ -8,6 +8,8 @@ const GUNS = {
   smg: { name: 'Submachine gun', dmg: 18, cd: .062, mag: 35, auto: 1, spread: .030, ads: .009, reload: 1.5, kick: .45, speed: 120, snd: 'smg', block: 1.1, sight: .092, edmg: 6, ecd: .07, espread: .012 },
   minigun: { name: 'Minigun', dmg: 21, cd: .048, mag: 1, auto: 1, spread: .026, ads: .026, reload: 1, kick: .3, speed: 140, snd: 'mini', block: 5, edmg: 6, ecd: .06 },
   shotgun: { name: 'Shotgun', dmg: 15, pellets: 9, cd: .78, mag: 7, spread: .055, ads: .035, reload: 2.1, kick: 2.6, speed: 110, snd: 'shotgun', block: 2.2, sight: .072, edmg: 6, ecd: .95, espread: .045 },
+  marksman: { name: 'Marksman rifle', dmg: 74, cd: .36, mag: 10, spread: .040, ads: .0004, reload: 2.2, kick: 2.2, speed: 260, snd: 'crack', block: 3, sight: .112, edmg: 30, ecd: 1.5, zoom: .30, rounds: 4 },
+  launcher: { name: 'Rocket launcher', dmg: 0, cd: .6, mag: 1, spread: .012, ads: .003, reload: 2.4, kick: 3, speed: 60, snd: 'rocket', block: 1, sight: .1435, edmg: 0, ecd: 4, rocket: 1, rounds: 8, zoom: .72 },
 };
 
 // Grip at the origin, barrel toward -Z. pump: 0..1 slides the shotgun's fore-end; mag: magazine offset (null hides it)
@@ -19,7 +21,7 @@ function grenadeModel(M, layer, lit) { const b = (m, y, sx, sy, sz, c, o) => GFX
 /* The left hand closes round the fore-end by itself: the palm is pressed to the lower left of it, then every joint bends until it touches.
    g: middle and half size of the fore-end seen end on, z: where along the barrel, tilt: how far round to the left the palm sits. */
 const Grasp = (() => {
-  const FORE = { rifle: { y: .034, w: .0252, h: .0262, r: .011, z: -.318, tilt: .78 }, shotgun: { y: .0105, w: .0220, h: .0255, r: .008, z: -.322, tilt: .78 }, smartr: { y: .043, w: .0205, h: .0235, r: .007, z: -.232, tilt: .78 } }, made = {};
+  const FORE = { rifle: { y: .034, w: .0252, h: .0262, r: .011, z: -.318, tilt: .78 }, shotgun: { y: .0105, w: .0220, h: .0255, r: .008, z: -.322, tilt: .78 }, marksman: { y: .030, w: .0215, h: .0230, r: .010, z: -.330, tilt: .78 }, launcher: { y: .066, w: .0440, h: .0440, r: .0430, z: -.215, tilt: .60 }, smartr: { y: .043, w: .0205, h: .0235, r: .007, z: -.232, tilt: .78 } }, made = {};
   const solve = k => {
     const g = FORE[k], sd = p => { const x = abs(p[0]) - g.w + g.r, y = abs(p[1] - g.y) - g.h + g.r; return hypot(max(x, 0), max(y, 0)) + min(max(x, y), 0) - g.r; }, LEN = [[.0440, .0255, .0172], [.0490, .0300, .0184], [.0450, .0280, .0180], [.0360, .0215, .0156], [.0440, .0345, .0211]], RAD = [[.0112, .0102, .0090], [.0115, .0105, .0092], [.0110, .0100, .0088], [.0098, .0089, .0078], [.0130, .0122, .0105]];
     const H0 = [-.62, 0, -.785, 0, -1, 0, -.785, 0, .62, 0, 0, 0], R = xf(0, 0, 0, 0, 0, -g.tilt), F = xfMul(R, H0), n = [-F[3], -F[4], -F[5]]; // n: out of the palm
@@ -37,7 +39,7 @@ const xfMix = (a, b, t) => { const m = a.map((v, i) => lerp(v, b[i], t)), z = V.
 const viewHand = (P, cam) => { const w = P.wear || 'crew'; Models.want(['fp_' + w + 0, 'fp_' + w + 1], 1); return (n, W, pz, el) => { const B = Hands.pose(pz, !n).map(m => xfMul(W, m)); B[0] = People.handFrame([W[9], W[10], W[11]], xfPt(cam.m, el), [W[3], W[4], W[5]]); GFX.model(VIEW, 'fp_' + w + n, B, { f: .1, t: [1, 1, 1] }); }; };
 
 function drawViewGun(P, cam, dt) {
-  if (P.dead) return; if (P.mech) { P.toss = 0; P.sway = [0, 0]; return Suit.cockpit(P, cam, dt); } GFX.ghost = P.cl > .25 ? .9 : 0; const w = P.gun, k = w.k, G = GUNS[k], blade = G.melee, long = !G.hand && !blade, sw = opts.sway; // sway is an option now, and much gentler
+  if (P.dead || P.ads > .86 && GUNS[P.gun.k].zoom && !GUNS[P.gun.k].rocket) return; if (P.mech) { P.toss = 0; P.sway = [0, 0]; return Suit.cockpit(P, cam, dt); } GFX.ghost = P.cl > .25 ? .9 : 0; const w = P.gun, k = w.k, G = GUNS[k], blade = G.melee, long = !G.hand && !blade, sw = opts.sway; // sway is an option now, and much gentler
   P.sway = [damp(P.sway[0], clamp(mouse.sx * .0009, -.04, .04) * sw, 16, dt), damp(P.sway[1], clamp(mouse.sy * .0009, -.03, .03) * sw, 16, dt)]; P.run = damp(P.run || 0, P.sprint && P.ground ? 1 : 0, 9, dt); P.sl = damp(P.sl || 0, P.slideT > 0 ? 1 : 0, 10, dt); P.draw = damp(P.draw === undefined ? 1 : P.draw, 0, 9, dt); P.toss = max(0, (P.toss || 0) - dt * 2.2);
   const a = P.ads, b = P.bob * (1 - a * .9) * lerp(.35, 1, min(1, sw)), q = P.reloadT > 0 ? 1 - P.reloadT / G.reload : 0, R = P.reloadT > 0 ? sin(PI * clamp(q) ** .8) : 0, r = P.run, t = Game.real, down = P.draw * .3 + (P.cook ? .07 : 0) + .35 * sin(PI * clamp(P.kitT / 1.2)) ** .5 * (P.kitT > 0);
   const M = blade ? Melee.pose(P, cam, dt) : xfMul(cam.m, xf(lerp(long ? .120 : .145, 0, a) + sin(P.bobT) * .011 * b - P.sway[0] * .4 - r * .04, lerp(long ? -.158 : -.135, -(G.sight || .0525), a) - abs(cos(P.bobT)) * .012 * b + P.sway[1] * .3 - r * .05 + R * .03 - down, lerp(long ? -.40 : -.46, long ? -.27 : -.40, a) + P.kickZ * .045 * G.kick, P.sway[0] * .8 + r * .55 + R * (long ? .22 : .35), P.kickZ * (long ? .05 : .17) * G.kick * (1 - a * .5) - r * .35 + R * (long ? .18 : .32) - P.sway[1] * .7 - down, P.sl * .35 + R * -.4 + P.sway[0] * .5));
@@ -61,6 +63,6 @@ function drawViewGun(P, cam, dt) {
     hand(0, xfMul(M, h), pz, long ? [-.34, -.46, -.08] : [-.30, -.52, -.02]);
   }
   if (P.bootT > 0) { const u = 1 - P.bootT / .42, e = sin(PI * clamp(u * 1.15)), T = cam.m, f = [.02, -.42 + e * .22, -.2 - e * .62], kn = [.06, -.42 + e * .08, .02 - e * .12]; GFX.limb(VIEW, xfPt(T, [.1, -.6, .3]), xfPt(T, kn), .1, .08, [.10, .11, .12], { m: MAT.CLOTH }); GFX.limb(VIEW, xfPt(T, kn), xfPt(T, f), .075, .055, [.10, .11, .12], { m: MAT.CLOTH }); GFX.put(VIEW, RBOX, xfMul(T, xf(f[0], f[1] + .04, f[2] - .03, 0, 1.25)), [.11, .12, .30], [.04, .04, .04], poly); }
-  if (a > .6 && G.sight && k !== 'shotgun' && P.reloadT <= 0) { const e = [cam.m[9], cam.m[10], cam.m[11]]; GFX.put(BLEND, BALL, xf(...V.add(e, V.norm([-cam.m[6], -cam.m[7], -cam.m[8]]), 1.2)), [.011, .011, .011], k === 'smg' ? [.3, 1, .35] : G.smart ? [.35, .85, 1] : [1, .12, .08], { m: MAT.SOFT, a: (a - .6) * 2.4, e: 9, add: 1 }); }
-  if (Game.flashT > 0) { const s = rnd(.8, 1.2) * (k === 'shotgun' ? 1.6 : 1), o = { m: MAT.SOFT, a: .95, e: 9, add: 1 }, z = { pistol: -.16, smartp: -.18, smg: -.42, smartr: -.50 }[k] || -.69, f = (z, r) => GFX.put(BLEND, BALL, xfMul(M, xf(0, .035, z)), [r * s, r * s, r * s * 1.5], [1, .66, .28], o); f(z, .07); f(z - .06, .05); f(z + .01, .16); } GFX.ghost = 0;
+  if (a > .6 && G.sight && k !== 'shotgun' && !G.zoom && P.reloadT <= 0) { const e = [cam.m[9], cam.m[10], cam.m[11]]; GFX.put(BLEND, BALL, xf(...V.add(e, V.norm([-cam.m[6], -cam.m[7], -cam.m[8]]), 1.2)), [.011, .011, .011], k === 'smg' ? [.3, 1, .35] : G.smart ? [.35, .85, 1] : [1, .12, .08], { m: MAT.SOFT, a: (a - .6) * 2.4, e: 9, add: 1 }); }
+  if (Game.flashT > 0) { const s = rnd(.8, 1.2) * (k === 'shotgun' ? 1.6 : 1), o = { m: MAT.SOFT, a: .95, e: 9, add: 1 }, z = { pistol: -.16, smartp: -.18, smg: -.42, smartr: -.50, marksman: -.86, launcher: .42 }[k] || -.69, f = (z, r) => GFX.put(BLEND, BALL, xfMul(M, xf(0, .035, z)), [r * s, r * s, r * s * 1.5], [1, .66, .28], o); f(z, .07); f(z - .06, .05); f(z + .01, .16); } GFX.ghost = 0;
 }
