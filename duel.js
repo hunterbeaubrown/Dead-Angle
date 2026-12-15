@@ -83,7 +83,7 @@ const Duel = {
     else if (d.t === 'dead') { if (this.rival) this.rival.fall(d.dir); this.me++; this.hud(); Game.note(`Down. You ${this.me} · ${this.them} Them`); Perks.gain && Perks.gain(25); this.check(); }
     else if (d.t === 'end') { this.check(); }
   },
-  linked() { $('dsay').textContent = 'Linked.'; if (Net.host_) { const seed = (Math.random() * 2 ** 31) | 0, map = $('dmap').value; Net.send({ t: 'go', seed, map }); this.next = [seed, map]; play('duel'); } },
+  linked() { $('dsay').textContent = 'Linked.'; if (Net.host_) { const seed = (Math.random() * 2 ** 31) | 0, map = $('dpick').value; Net.send({ t: 'go', seed, map }); this.next = [seed, map]; play('duel'); } },
   lost() { if (!this.on) return; Game.msg('The other player is gone', 4, 'Back to the menu'); this.endT = 4; Net.close(); },
   stop() { this.on = 0; this.rival = null; Net.close(); this.hud(); },
 };
@@ -100,7 +100,7 @@ const Duel = {
 // the menu page: host, or join, by swapping two codes
 const DuelMenu = {
   mode: '',
-  say(a, b, out, inp, btn) { $('dbox').hidden = false; $('dsay').textContent = a; $('dsay2').textContent = b || ''; $('dout').hidden = !out; $('dcopy').hidden = !out; $('din').hidden = !inp; $('dgo').hidden = !btn; if (btn) $('dgo').textContent = btn; },
+  say(a, b, out, inp, btn) { $('dbox').hidden = false; $('dsay').textContent = a; $('dsay2').textContent = b || ''; $('dout').hidden = !out; $('dcopy').hidden = !out; $('din').hidden = !inp; $('dlink').hidden = !btn; if (btn) $('dlink').textContent = btn; },
   async host() { this.mode = 'host'; this.say('Making your code…'); try { const c = await Net.host(); $('dout').value = c; this.say('1. Send this code to the other player (any chat will do):', '2. Paste the answer they send back, then Connect.', 1, 1, 'Connect'); $('din').value = ''; } catch (e) { this.say('Could not start: ' + e.message); } },
   join() { this.mode = 'join'; $('din').value = ''; this.say("Paste the host's code here, then press Answer.", '', 0, 1, 'Answer'); },
   async go() {
@@ -110,6 +110,6 @@ const DuelMenu = {
     } catch (e) { this.say(e.message || 'That code did not work.', '', this.mode === 'host', 1, this.mode === 'host' ? 'Connect' : 'Answer'); }
   },
   copy() { const t = $('dout'); t.select(); (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(() => $('dcopy').textContent = 'Copied', () => { document.execCommand && document.execCommand('copy'); $('dcopy').textContent = 'Copied'; }); setTimeout(() => $('dcopy').textContent = 'Copy', 2000); },
-  init() { if (!$('dhost')) return; $('dhost').addEventListener('click', () => this.host()); $('djoin').addEventListener('click', () => this.join()); $('dgo').addEventListener('click', () => this.go()); $('dcopy').addEventListener('click', () => this.copy()); },
+  init() { if (!$('dhost')) return; $('dhost').addEventListener('click', () => this.host()); $('djoin').addEventListener('click', () => this.join()); $('dlink').addEventListener('click', () => this.go()); $('dcopy').addEventListener('click', () => this.copy()); },
 };
 DuelMenu.init();
