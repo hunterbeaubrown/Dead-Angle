@@ -12,6 +12,7 @@ const Rifts = {
   },
   pocket(k) {
     if (k === 'hotel' || k === 'office') return { ...floors(k === 'hotel' ? ['hotel', 'library', 'hotel', 'hotel'] : ['office', 'office', 'lab', 'office'], { n: 2 }), kind: k };
+    if (k === 'city' || k === 'flats') { const s = pick([[2, 1], [1, 2], [1, 0], [0, 1]]), is = (I, J, q) => I === q[0] && J === q[1]; return { n: 3, kind: k, field: 1, theme: 'city', sky: SKIES[k === 'flats' ? 'limbo' : 'city'], fog: k === 'flats' ? FOG.dusk : FOG.city, ground: GROUND.city, hills: .001, at: (I, J) => is(I, J, s) ? pick(['house', 'ruin']) : is(I, J, [1, 1]) ? 'plaza' : 'wild', flat: () => true, far: 300, shadow: 70 }; }
     const f = { desert: ['ruin', 'camp'], snow: ['house', 'ruin'], garden: ['ruin', 'grove'] }[k], mid = pick(f), side = pick([[2, 1], [1, 2], [1, 0], [0, 1]]), is = (I, J, q) => I === q[0] && J === q[1]; return { n: 3, kind: k, field: 1, theme: k, sky: SKIES[k], fog: FOG[k], ground: GROUND[k], hills: k === 'desert' ? 7 : 4, at: (I, J) => is(I, J, side) ? mid : 'wild', flat: (I, J) => is(I, J, [1, 1]) || is(I, J, side), far: 340, shadow: 80 };
   },
   // ---------- placing ----------
@@ -36,9 +37,10 @@ const Rifts = {
   },
   end(z, s) { const M = xf(...s.p, s.yaw); return { z, c: s.c, p: s.p, yaw: s.yaw, M, X: M.slice(0, 3), Z: M.slice(6, 9), wall: s.wall }; },
   build(S, L) {
-    this.ends = []; this.list = []; this.told = {}; this.near0 = 0; if (!World.zones || L.own) return; World.beyond = P => { const E = this.facing(P); return E && { zone: E.f.z, cell: E.f.c }; }; World.home0 = L.home; const Z = World.zones.filter(z => !z.L.deep), used = [center(L.home), ...(S.door ? [S.door.p] : [])];
+    this.ends = []; this.list = []; this.told = {}; this.near0 = 0; if (!World.zones || L.own) return; World.beyond = P => { const E = this.facing(P); return E && { zone: E.f.z, cell: E.f.c }; }; World.home0 = L.home; const Z = World.zones.filter(z => !z.L.deep && !z.L.onward), used = [center(L.home), ...(S.door ? [S.door.p] : [])];
     const chain = Z.map((z, i) => [z, Z[i + 1]]).filter(q => q[1]); if (Z.length > 2) chain.push([Z[Z.length - 1], Z[0]]);
     for (const [a, b] of chain) { const s = this.spot(a, used), t = s && this.spot(b, used); if (!t) continue; used.push(center(s.c), t.p); this.hang(this.end(a, s), this.end(b, t)); }
+    for (let n = L.field ? 3 : 2; n > 0; n--) { const s = this.spot(Z[0], used), t = s && this.spot(Z[0], [...used, center(s.c)]); if (!t || V.dist(s.p, t.p) < 30) continue; used.push(center(s.c), center(t.c)); this.hang(this.end(Z[0], s), this.end(Z[0], t)); } // doors that lead somewhere else in the same place
     for (const z of Z.slice(1)) this.furnish(S, z);
   },
   hang(A, B) {
@@ -69,9 +71,9 @@ const Rifts = {
   quad: E => [[-.66, 0], [.66, 0], [.66, 2.21], [-.66, 2.21]].map(([x, y]) => xfPt(E.M, [x, y, -.14])),
   // ---------- every frame, right after the player has moved ----------
   update(P, dt) {
-    if (!this.ends.length) return; for (const r of this.list) { r.k = damp(r.k, r.want, r.want ? 4 : 9, dt); if (abs(r.k - r.want) < .004) r.k = r.want; if (r.want && min(V.dist(P.p, r.a.p), V.dist(P.p, r.b.p)) > 16 && !Game.foes().some(e => V.dist(e.p, r.a.p) < 3 || V.dist(e.p, r.b.p) < 3)) this.swing(r, 0); }
+    if (!this.ends.length) return; for (const r of this.list) { r.k = damp(r.k, r.want, r.want ? 4 : 9, dt); if (abs(r.k - r.want) < .004) r.k = r.want; if (r.want && !r.keep && min(V.dist(P.p, r.a.p), V.dist(P.p, r.b.p)) > 16 && !Game.foes().some(e => V.dist(e.p, r.a.p) < 3 || V.dist(e.p, r.b.p) < 3)) this.swing(r, 0); }
     if (!P.veh && !P.dead) { const E = this.through(P); if (E) this.passed(E, P); } else P.rp = null;
-    const go = (l, k) => { for (const o of l) { const E = this.through(o); if (!E) continue; o[k] = this.dir(E, o[k]); if (o.near) o.near.clear(); } }; go(Game.grenades, 'v'); go(Game.thrown, 'v'); go(Game.charges.filter(c => !c.stuck), 'v'); go(Game.rockets, 'd'); if (World.ver !== this.ver) { this.ver = World.ver; if (World.gates) this.link(); }
+    const go = (l, k) => { for (const o of l) { const E = this.through(o); if (!E) continue; o[k] = this.dir(E, o[k]); if (o.near) o.near.clear(); } }; go(Game.grenades, 'v'); go(Game.thrown, 'v'); go(Game.charges.filter(c => !c.stuck), 'v'); go(Game.rockets, 'd'); if (World.ver !== this.ver) { this.ver = World.ver; if (World.gates) this.link(); } Onward.tick(dt);
   },
   passed(E, P) {
     P.v = this.dir(E, P.v); P.yaw += this.turn(E); P.slip = [0, 0]; if (P.slideD) { const d = this.dir(E, [P.slideD[0], 0, P.slideD[1]]); P.slideD = [d[0], d[2]]; } const F = E.f, L = F.z.L, k = L.kind || 'main'; Game.fog = [...F.c.fog]; Snd.play('wraith', null, .35); Story.mood(L);
@@ -98,5 +100,42 @@ const Rifts = {
       if (E === r.b) { const a = r.k * 1.8; leaf(xfMul(xfMul(E.M, xf(.64, 0, 0, a)), xf(-.645, 0, 0)), -1); } const on = this.live === E, w = E.f.z.L; GFX.put(NOCAST, BOX, xfMul(E.M, xf(0, 1.1, -.145)), [1.32, 2.21, .01], on ? [0, 0, 0] : V.mul(w.field ? w.sky.hor : [.5, .4, .26], .9), { m: MAT.RIFT, a: on ? 1 : 0 });
       const g = w.field ? V.mul(w.sky.sun2, 2.2 * r.k) : [1.8 * r.k, 1.4 * r.k, .9 * r.k]; glow(V.add(xfPt(E.M, [0, 1.5, .9]), [0, 0, 0]), g, 5.5);
     }
+  },
+};
+/* ---------- Onward: the missions are joined by doors ----------
+   Every mission also loads a small piece of the next mission's place, and of the last one's. When the work is done, a door opens near you
+   onto the next place; walk through and you are there. At the start of a mission, the door you came through stands behind you, still open. */
+const SEEN = { city: 'city', hotel: 'hotel', desert: 'desert', snow: 'snow', limbo: 'flats', kick: 'office', mail: 'desert', march: 'snow', plum: 'garden', night: 'office', giant: 'city' };
+const Onward = {
+  pockets(S, y) {
+    this.r = null; this.back = null; this.waitT = 0; const i = S.mi, nx = MISSIONS[i + 1], pv = MISSIONS[i - 1], out = []; if (y.id === 'night' || y.stages) return out;
+    if (nx && !y.last && !S.replay && nx.part === y.part) out.push({ ...Rifts.pocket(SEEN[nx.id]), onward: 'ahead', to: nx });
+    if (pv && pv.id !== 'night' && pv.part === y.part && !S.replay && S.came) out.push({ ...Rifts.pocket(SEEN[pv.id]), onward: 'behind' });
+    return out;
+  },
+  zone: k => (World.zones || []).find(z => z.L.onward === k),
+  // somewhere near p for a door: on open ground outdoors, against a wall indoors
+  near(p, used = []) {
+    const c0 = World.cellAt(p[0], p[2]); if (!c0) return null; const z = c0.zone, cs = Rifts.cells(z).filter(c => !['vault', 'void', 'courtyard', 'loft', 'tower', 'pad', 'maze', 'mesa', 'wreck'].includes(c.type)).sort((a, b) => hypot(a.x - c0.x, a.z - c0.z) - hypot(b.x - c0.x, b.z - c0.z));
+    for (const c of cs.slice(0, 6)) for (let t = 0; t < 3; t++) { const s = World.level.field && c.field ? Rifts.open(c) : Rifts.wall(c); if (s && !used.some(u => V.dist(u, s.p) < 6) && V.dist(s.p, p) > 2.5) return s; } return null;
+  },
+  into(z) { // the matching end, in the middle of the pocket
+    const c = z.L.field ? World.cellAt(z.x0 + 36, z.z0 + 36) : null; if (c) return Rifts.open(c); for (const q of shuffle(Rifts.cells(z))) { const s = Rifts.wall(q); if (s) return s; } return null;
+  },
+  // at the start: the door you came through, open behind you
+  arrive(S) {
+    const z = this.zone('behind'); if (!z) return; const P = Player, s = this.near(V.add(P.p, dirOf(P.yaw), -2.5)), t = s && this.into(z); if (!t) return;
+    const r = this.back = Rifts.hang(Rifts.end(World.zones[0], s), Rifts.end(z, t)); Rifts.swing(r, 1); r.k = 1; const q = ground(V.add(s.p, r.a.Z, 2.2)); if (!World.walk[World.ci(q[0], q[2], q[1] + .2)]) { P.p = q; P.rp = null; P.yaw = r.a.yaw + PI; }
+  },
+  // when the last step is done: a door opens onto the next place
+  open(S) {
+    const z = this.zone('ahead'); if (!z || this.r) return !!this.r; const P = Player, s = this.near(V.add(P.p, dirOf(P.yaw), 3), Rifts.ends.map(E => E.p)), t = s && this.into(z); if (!t) return false;
+    const r = this.r = Rifts.hang(Rifts.end(World.zones[0], s), Rifts.end(z, t)); r.keep = 1e9; Rifts.swing(r, 1); const n = z.L.to, name = S.t(n.title);
+    Game.msg('A door has opened', 3.5, `On the other side: ${name}`); Snd.play('dream', null, 1.2);
+    S.steps.splice(S.si + 1, 0, { t: 'Go through the door', d: () => name, at: () => [{ p: V.add(r.a.p, [0, 2.7, 0]), n: 'Door' }], ok: () => false }); if (S.steps[S.si] && S.steps[S.si] !== S.steps[S.si + 1]) { S.si++; S.drawn = ''; }
+    return true;
+  },
+  tick(dt) { // walked through: the next mission loads around you
+    if (!this.r || !Game.story || Story.going) return; const z = this.zone('ahead'); if (World.zone !== z) { this.waitT = 0; return; } if ((this.waitT += dt) > .9) { Story.came = 1; Game.fade(1, '', ''); this.r = null; Story.deeper(1); }
   },
 };

@@ -106,7 +106,7 @@ const Mods = {
   },
   // The machine that takes you a floor further down: open it, wait while it works, lie down
   under(S, L, p, o = {}) {
-    const r = S.case_ = Dream.case(p, { tip: () => r.ready ? `<kbd>E</kbd> ${o.go || 'Lie down and go under'}` : '<kbd>E</kbd> Open the case', use() { if (r.ready) { if (S.foeNear(p, 14)) { Game.note('Not while they are this close'); return; } S.deeper(); } else if (S.steps[S.si] === a) r.open = 1; } });
+    const r = S.case_ = Dream.case(p, { tip: () => r.ready ? `<kbd>E</kbd> ${o.go || 'Open the way on'}` : '<kbd>E</kbd> Open the case', use() { if (r.ready) { if (S.foeNear(p, 14)) { Game.note('Not while they are this close'); return; } S.deeper(); } else if (S.steps[S.si] === a) r.open = 1; } });
     const a = { t: o.t || 'Set up the case', d: o.d, at: () => [{ p: V.add(p, [0, 1.5, 0]), n: o.n || 'The case' }], on() { r.off = 0; }, ok: () => r.open, say: o.say }; S.add(a); Mods.hold(S, L, p, o.secs || 36, o.waves || 3, { t: o.hold || 'Keep them away from the case', say: o.during }); S.add({ t: 'Go under', d: () => 'One floor further down', at: () => [{ p: V.add(p, [0, 1.5, 0]), n: 'The case' }], on() { r.ready = 1; }, ok: () => false, say: o.then });
   },
   relic(S, L, p, kind, o = {}) { const r = Dream.thing(p, kind, { tall: 5.6, tip: `<kbd>E</kbd> ${o.tip || 'Pick up the ' + kind}`, off: o.hidden ? 1 : 0, use: () => { if (r.off) return; if (o.use) o.use(r); else if (o.ask) S.choose(r, o.ask); else { r.taken = 1; World.dropRig(r); Snd.play('pickup', null, 1.2); } } }); S.relic = r; S.add({ t: o.t || `Find the ${kind}`, d: o.d, at: () => [{ p: V.add(r.p, [0, 1.6, 0]), n: o.n || kind[0].toUpperCase() + kind.slice(1) }], on() { r.off = 0; }, ok: () => r.taken, say: o.say, end: o.end }); return r; },
@@ -165,10 +165,10 @@ const Story = {
   pack() { const P = Player; return JSON.parse(JSON.stringify({ slots: P.slots.map(s => s && s.res === Infinity ? { ...s, res: 9999 } : s), cur: P.cur, nades: max(2, P.nades), c4: max(3, P.c4), kits: max(1, P.kits), gear: P.gear })); },
   layer() {
     Limbo.kit = JSON.parse(JSON.stringify(this.kit)); Limbo.fresh();
-    const y = this.M, L0 = y.make(this), L = Rifts.join(L0, (y.rifts ? y.rifts(this) : []).map(k => Rifts.pocket(k)).concat(Depths.pocket(y))), st = y.stages && y.stages[this.stage]; Object.assign(this, { steps: [], si: 0, rides: [], jobs: [], door: null, collapse: 0, over: 0, relic: null, skipRide: 0, radioQ: [], cp: null, track: null, quakeT: 40, case_: null, clock: 0, going: 0 }); $('subs').textContent = ''; Game.story = 1; this.mood(L);
+    const y = this.M, L0 = y.make(this), L = Rifts.join(L0, (y.rifts ? y.rifts(this) : []).map(k => Rifts.pocket(k)).concat(Depths.pocket(y), Onward.pockets(this, y))), st = y.stages && y.stages[this.stage]; Object.assign(this, { steps: [], si: 0, rides: [], jobs: [], door: null, collapse: 0, over: 0, relic: null, skipRide: 0, radioQ: [], cp: null, track: null, quakeT: 40, case_: null, clock: 0, going: 0 }); $('subs').textContent = ''; Game.story = 1; this.mood(L);
     L.title = this.t((st || y).title); L.sub = this.t((st || y).sub); L.hold = this.quick ? 0 : this.stage ? 1.8 : 4.2; L.ready = () => {
       const c = L.home = World.cellAt(L.start[0] * C + 12, L.start[1] * C + 12), q = some(c, 'in')[0], a = q ? ground(q.p) : freeAt(c, 0), P = Player; P.reset(a[0], a[2], 0); P.p[1] = World.cy(World.ci(a[0], a[2], a[1] + .2)); this.equip(this.kit); if (L.hall) crown(L, this.M.crown || {}); const h = L.hall ? [(L.hall.I + L.hall.w / 2) * C, 0, (L.hall.J + L.hall.h / 2) * C] : [L0.n * C / 2, 0, L0.n * C / 2]; P.yaw = atan2(-(h[0] - P.p[0]), -(h[2] - P.p[2]));
-      y.plan(this, L); Rifts.build(this, L); Depths.build(this); if (y.jobs) for (const j of y.jobs(this, L)) if (j) { const R = y.rewards[j.id]; this.jobs.push(Object.assign(j, { name: this.t(R.name), had: this.save.jobs[j.id], gives: R.up })); } if (!y.stages && !L.own && !y.war) this.garrison(L); this.mark(); this.start();
+      y.plan(this, L); Rifts.build(this, L); Depths.build(this); Onward.arrive(this); this.came = 0; if (y.jobs) for (const j of y.jobs(this, L)) if (j) { const R = y.rewards[j.id]; this.jobs.push(Object.assign(j, { name: this.t(R.name), had: this.save.jobs[j.id], gives: R.up })); } if (!y.stages && !L.own && !y.war) this.garrison(L); this.mark(); this.start();
     }; Game.enter(L);
   },
   garrison(L) { // who is in the way, and what they left lying about
@@ -185,8 +185,8 @@ const Story = {
     Game.msg('', 0); if (Limbo.due && Limbo.fall()) return; const c = this.cp; if (Space.on) { Space.down(); return; } if (!c || this.M.stages) { this.layer(); return; } const P = Player; Game.talk = null; Game.bullets.length = 0; Game.grenades.length = 0; P.reset(c.p[0], c.p[2], c.yaw); P.p[1] = c.p[1]; this.equip({ ...c.kit, kits: max(1, c.kit.kits) }); P.grace = 2.5; World.cell = null; World.follow(P, 0, true); if (World.cell) Game.fog = [...World.cell.fog];
     for (const s of Game.squads) { s.contact = false; s.lk.t = -99; for (const e of s.alive) if (!e.air && V.dist(e.p, c.p) < 15) { const a = atan2(e.p[2] - c.p[2], e.p[0] - c.p[0]), k = World.nearestFree(c.p[0] + cos(a) * 24, c.p[2] + sin(a) * 24, e.p[1]); e.p = [World.cx(k), World.cy(k), World.cz(k)]; e.plan = []; } } Snd.play('dream', null, 1); this.drawn = '';
   },
-  deeper() { // this floor is done: on to the next, with what you are carrying
-    if (this.going) return; this.going = 1; const y = this.M, s = this.save; this.kit = this.pack(); Snd.engine('heli', 0, 0); Snd.play('dream', null, 1.4);
+  deeper(through) { // this floor is done: on to the next, with what you are carrying
+    if (this.going) return; if (!through && Onward.open(this)) return; this.going = 1; const y = this.M, s = this.save; this.kit = this.pack(); Snd.engine('heli', 0, 0); Snd.play('dream', null, 1.4);
     if (y.stages && this.stage < y.stages.length - 1) { this.stage++; this.layer(); return; } s.done[y.id] = 1; Perks.gain(250); if (this.replay) { this.store(); this.leave(); return; } if (y.last) { this.finish(); return; } s.at = max(s.at, this.mi + 1); s.kit = this.kit; this.store(); this.begin(this.mi + 1);
   },
   leave() { Game.toMenu(); },

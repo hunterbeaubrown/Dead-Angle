@@ -17,32 +17,38 @@ const PLACES = {
 };
 const LINKS = [['city', 'hotel'], ['city', 'station'], ['city', 'offices'], ['hotel', 'garden'], ['hotel', 'snow'], ['station', 'cistern'], ['cistern', 'desert'], ['desert', 'snow'], ['desert', 'garden'], ['offices', 'garden']];
 const Wander = {
-  on: 0, at: 'city', from: null, house: 0, save: null, far: [], gifts: [], fresh_: 0,
-  // ---------- keeping what you found ----------
-  load() { try { return JSON.parse(localStorage.getItem('deadangle-wander')); } catch (e) { return null; } },
-  store() { try { localStorage.setItem('deadangle-wander', JSON.stringify(this.save)); } catch (e) { } },
-  fresh: () => ({ at: 'city', found: {}, kit: null }),
+  on: 0, at: 'city', from: null, house: 0, save: null, far: [], gifts: [], lamps: [], fresh_: 0, calm: 0, co: 0, seed: 0, coNext: null,
+  // ---------- keeping what you found (together, nothing is kept) ----------
+  key() { return this.co ? 'deadangle-together' : 'deadangle-wander'; },
+  load() { if (this.co) return null; try { return JSON.parse(localStorage.getItem('deadangle-wander')); } catch (e) { return null; } },
+  store() { if (this.co) return; try { localStorage.setItem('deadangle-wander', JSON.stringify(this.save)); } catch (e) { } },
+  fresh: () => ({ at: 'city', found: {}, kit: null, lit: {} }),
   count() { return Object.keys(this.save.found).length; },
   near: k => LINKS.filter(l => l.includes(k)).map(l => l[0] === k ? l[1] : l[0]),
   keep() { const P = Player; if (!this.save || !P.slots) return; this.save.kit = JSON.parse(JSON.stringify({ slots: P.slots.map(s => s && s.res === Infinity ? { ...s, res: 9999 } : s), cur: P.cur, nades: P.nades, c4: P.c4, kits: P.kits, gear: P.gear })); },
   dress() { const P = Player, K = this.save.kit || { slots: [{ k: 'pistol', ammo: 15, res: 9999 }, { k: 'rifle', ammo: 30, res: 120 }, { k: 'knife', ammo: 1, res: 0 }], cur: 1, nades: 3, c4: 2, kits: 2, gear: null }; Object.assign(P, JSON.parse(JSON.stringify(K))); for (const s of P.slots) if (s && s.k === 'pistol') s.res = Infinity; P.hp = maxHp(); P.wear = 'crew'; },
   // ---------- going somewhere ----------
-  begin(fresh) { this.save = (!fresh && this.load()) || this.fresh(); this.on = 0; this.go(this.save.at === 'house' ? 'city' : this.save.at, null); this.on = 1; },
+  begin(fresh) { const n = this.coNext; this.coNext = null; this.co = n !== null ? 1 : 0; if (this.co) { this.seed = n; this.calm = 1; this.gone = 0; this.rival = null; this.net = null; this.sendT = 0; } else this.calm = $('wcalm') && $('wcalm').checked ? 1 : 0; this.save = (!fresh && this.load()) || this.fresh(); this.save.lit = this.save.lit || {}; this.on = 0; this.go(this.save.at === 'house' ? 'city' : this.save.at, null); this.on = 1; },
   go(k, from) {
-    if (this.on && Player.slots) this.keep(); Story.hang(); Game.story = 0; this.from = from; this.far = []; this.gifts = []; this.told = 0;
+    if (this.on && Player.slots) this.keep(); Story.hang(); Game.story = 0; this.from = from; this.far = []; this.gifts = []; this.lamps = []; this.told = 0;
     if (k === 'house') return this.toHouse(from);
     this.house = 0; this.at = k; this.save.at = k; this.store(); Snd.play('dream', null, .8);
+    if (!this.co) return this.make(k); const R0 = Math.random; Math.random = Duel.rng(this.seed ^ [...k].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7)); try { this.make(k); } finally { Math.random = R0; }
+  },
+  make(k) {
     const ks = [k, ...this.near(k)], slots = [[0, 0], [6, 0], [0, 6], [6, 6]], Ls = ks.map(q => ({ ...PLACES[q].make(), place: q })), zones = Ls.map((L, i) => ({ I: slots[i][0], J: slots[i][1], n: L.n, L }));
     const L = { ...Ls[0], n: 12, zones, own: 'wander', title: PLACES[k].name, sub: `${this.count()} of 9 keepsakes found`, hold: 1.4 }; L.ready = () => this.ready(ks);
-    Game.enter(L); Game.story = 0;
+    if (!this.co) { Game.enter(L); Game.story = 0; return; }
+    // together: both computers build the same place from the same numbers, all at once
+    Game.reset(); Game.L = null; Game.story = 0; World.load(L); for (let n = 0; n < 400 && World.loadStep(1e9) < 1; n++); World.refreshNow(); L.ready(L); World.cell = null; World.follow(Player, 0, true); if (World.cell) Game.fog = [...World.cell.fog]; Game.fade(0); Game.msg(PLACES[k].name, 2.5, `${this.count()} of 9 keepsakes found`);
   },
   ready(ks) {
     const Z = World.zones, used = []; World.home0 = null; Rifts.told = {}; Rifts.near0 = 0; World.beyond = P => { const E = Rifts.facing(P); return E && { zone: E.f.z, cell: E.f.c }; }; this.ks = ks;
     const spot = z => this.spot(z, used), pair = (a, b) => { const s = spot(a), t = s && spot(b); if (t) Rifts.hang(Rifts.end(a, s), Rifts.end(b, t)); };
     for (let i = 0; i < Z.length; i++) for (let j = i + 1; j < Z.length; j++) if (LINKS.some(l => l.includes(ks[i]) && l.includes(ks[j]))) pair(Z[i], Z[j]); // doors you can see through, between places that are loaded
     for (const z of Z) for (let n = z.L.field ? 2 : 1; n > 0; n--) pair(z, z); // doors into the same place, somewhere else
-    Z.forEach((z, i) => { for (const t of this.near(ks[i])) if (!ks.includes(t)) { const s = spot(z); if (s) this.door(z, s, t, ks[i]); } if (i === 0 || rnd() < .5) { const s = spot(z); if (s) this.door(z, s, 'house', ks[i]); } }); // closed doors further away
-    Rifts.link(); this.arrive(ks); Z.forEach((z, i) => this.fill(z, ks[i])); Game.note(`${PLACES[ks[0]].name}. Doors lead everywhere: {use} opens them`);
+    Z.forEach((z, i) => { for (const t of this.near(ks[i])) if (!ks.includes(t)) { const s = spot(z); if (s) this.door(z, s, t, ks[i]); } if (!this.co && (i === 0 || rnd() < .5)) { const s = spot(z); if (s) this.door(z, s, 'house', ks[i]); } }); // closed doors further away (the House changes by itself, so two players could not share it)
+    Rifts.link(); this.arrive(ks); Z.forEach((z, i) => this.fill(z, ks[i])); if (this.co && !Net.host_) { const P = Player, s = dirOf(P.yaw + PI / 2), q = ground(V.add(P.p, s, 1.4)); if (!World.walk[World.ci(q[0], q[2], q[1] + .2)]) P.p = q; } Game.note(this.calm ? `${PLACES[ks[0]].name}. Light the three lamps in a place to find what was left there` : `${PLACES[ks[0]].name}. Doors lead everywhere: {use} opens them`);
   },
   // a place for a door: open ground outdoors, a bare wall indoors, never close to another door
   spot(z, used) {
@@ -58,7 +64,7 @@ const Wander = {
       tip: () => `<kbd>E</kbd> ${name}`, use: () => this.through(r), draw: () => { Rifts.draw(E); GFX.put(NOCAST, BOX, xfMul(E.M, xf(0, 2.66, .05)), [.6, .05, .05], col, { e: 2.2 }); } };
     World.addRig(r, E.c); this.far.push(r); return r;
   },
-  through(r) { if (this.busy) return; this.busy = 1; Snd.play('door', null, 1); Snd.play('groan', Player.p, .7); Game.fade(1, r.to === 'house' ? 'The House' : PLACES[r.to].name, ''); Game.later(.6, () => { this.busy = 0; this.go(r.to, this.house ? 'house' : r.here); }); },
+  through(r, heard) { if (this.busy) return; this.busy = 1; if (this.co && !heard) Net.send({ t: 'wgo', to: r.to, here: this.house ? 'house' : r.here }); Snd.play('door', null, 1); Snd.play('groan', Player.p, .7); Game.fade(1, r.to === 'house' ? 'The House' : PLACES[r.to].name, ''); Game.later(.6, () => { this.busy = 0; this.go(r.to, this.house ? 'house' : r.here); }); },
   // where you come in: at the door from where you were, or at the start
   arrive(ks) {
     const P = Player, Z = World.zones; let E = null; const f = this.from;
@@ -70,19 +76,30 @@ const Wander = {
   // people, supplies, and what somebody left
   fill(z, k) {
     const cs = shuffle(Rifts.cells(z).filter(c => !['void', 'row', 'mesa'].includes(c.type))), put = (q, c, n) => { const a = Game.free(c, 80); if (a) Game.putItem(q, [a[0], a[2] + .05, a[1]], GUNS[q] ? { ammo: GUNS[q].mag, res: GUNS[q].mag * 2 } : n ? { n } : {}); };
-    let n = 0; const cap = z.L.field ? 5 : 3, lv = clamp(opts.diff, 0, 2);
+    let n = 0; const cap = this.calm ? 0 : z.L.field ? 5 : 3, lv = clamp(opts.diff, 0, 2);
     for (const c of cs) { const close = hypot(c.x + 12 - this.atP[0], c.z + 12 - this.atP[2]) < 32; if (n < cap && !close && rnd() < .5) { const q = c.field ? ground(center(c)) : freeAt(c, floor(rnd(c.tiers))); if (Game.band(q, crew(lv), 6)) n++; } if (rnd() < .45) put('med', c); if (rnd() < .35) put('nade', c); if (rnd() < .25) put('c4', c, 2); if (rnd() < .16) put(pick(['shotgun', 'smg', 'rifle', 'smartp']), c); }
-    if (!this.save.found[k]) { const c = cs.reduce((a, b) => hypot(b.x - this.atP[0], b.z - this.atP[2]) > hypot(a.x - this.atP[0], a.z - this.atP[2]) ? b : a, cs[0]); if (c) this.keepsake(c.field ? ground(center(c)) : freeAt(c, 0), k, c); }
+    if (!this.save.found[k]) { const c = cs.reduce((a, b) => hypot(b.x - this.atP[0], b.z - this.atP[2]) > hypot(a.x - this.atP[0], a.z - this.atP[2]) ? b : a, cs[0]); if (c) { const g = this.keepsake(c.field ? ground(center(c)) : freeAt(c, 0), k, c); if (this.calm) { g.hide = 1; this.lit(z, k, cs, g); } } }
+    if (this.calm && z.L.field && z === World.zones[0]) { const c = World.cellAt(this.atP[0], this.atP[2]), s = c && Rifts.open(c); if (s) new Vehicle('buggy', ground(V.add(s.p, [0, 0, 0])), s.yaw); }
+  },
+  // the peaceful way: three lamps in every place; when all three burn, what was left there shows itself
+  lit(z, k, cs, g) {
+    const on = this.save.lit[k] = this.save.lit[k] || [], far = cs.filter(c => c.field || c.tiers).sort((a, b) => hypot(b.x - this.atP[0], b.z - this.atP[2]) - hypot(a.x - this.atP[0], a.z - this.atP[2])), pick3 = [far[0], far[floor(far.length / 3)], far[floor(far.length * 2 / 3)]].filter(Boolean);
+    pick3.forEach((c, i) => { const p = c.field ? ground(center(c)) : freeAt(c, 0); if (!p) return; const r = Dream.beacon(V.add(p, [1.5, 0, 0]), { lit: () => this.light(k, i, g) }); r.k = k; r.i = i; if (on.includes(i)) { r.on = 1; r.off = 1; } this.lamps.push(r); });
+    if (on.length >= 3) g.hide = 0;
+  },
+  light(k, i, g, heard) {
+    const on = this.save.lit[k] = this.save.lit[k] || []; if (!on.includes(i)) on.push(i); this.store(); if (this.co && !heard) Net.send({ t: 'wl', k, i }); const r = this.lamps.find(r => r.k === k && r.i === i); if (r) { r.on = 1; r.off = 1; }
+    g = g || this.gifts.find(q => q.k === k); if (on.length >= 3) { if (g) g.hide = 0; Game.msg('All three lamps are burning', 3, `Something has appeared in ${PLACES[k].name}`); } else Game.note(`${on.length} of 3 lamps burning in ${PLACES[k].name}`);
   },
   keepsake(p, k, c) {
-    p = [...p]; const I = this, r = { x: p[0], z: p[2], p, reach: 1.7, any: 1, k, tip: () => `<kbd>E</kbd> Take ${PLACES[k].keep}`,
-      use() { if (r.off) return; r.off = 1; I.save.found[k] = 1; I.store(); Snd.play('pickup', null, 1.2); Snd.play('dream', null, 1); Perks.gain(60); const n = I.count(); if (n >= 9) Game.msg('Everything is back where it belongs', 7, 'Nine keepsakes. The doors stay open; wander as long as you like.'); else Game.msg(PLACES[k].keep[0].toUpperCase() + PLACES[k].keep.slice(1), 3, `${n} of 9 keepsakes`); },
-      draw() { if (r.off) return; const t = Game.time, y = p[1] + 1 + sin(t * 2) * .08; GFX.put(NOCAST, BALL, xf(p[0], y, p[2]), [.22, .22, .22], [1, .85, .5], { e: 3 }); GFX.put(SOLID, BOX, xf(p[0], p[1] + .4, p[2], t * .3), [.5, .8, .5], [.18, .16, .15], { m: MAT.CONC }); glow([p[0], y, p[2]], [1.4, 1.1, .6], 5); } };
-    World.addRig(r, c || World.cellAt(p[0], p[2])); this.gifts.push(r);
+    p = [...p]; const I = this, r = { x: p[0], z: p[2], p, reach: 1.7, any: 1, k, tip: () => r.hide ? '' : `<kbd>E</kbd> Take ${PLACES[k].keep}`,
+      use(heard) { if (r.off || r.hide) return; r.off = 1; I.save.found[k] = 1; if (I.co && heard !== 1) Net.send({ t: 'wk', k }); I.store(); Snd.play('pickup', null, 1.2); Snd.play('dream', null, 1); Perks.gain(60); const n = I.count(); if (n >= 9) Game.msg('Everything is back where it belongs', 7, 'Nine keepsakes. The doors stay open; wander as long as you like.'); else Game.msg(PLACES[k].keep[0].toUpperCase() + PLACES[k].keep.slice(1), 3, `${n} of 9 keepsakes`); },
+      draw() { if (r.off || r.hide) return; const t = Game.time, y = p[1] + 1 + sin(t * 2) * .08; GFX.put(NOCAST, BALL, xf(p[0], y, p[2]), [.22, .22, .22], [1, .85, .5], { e: 3 }); GFX.put(SOLID, BOX, xf(p[0], p[1] + .4, p[2], t * .3), [.5, .8, .5], [.18, .16, .15], { m: MAT.CONC }); glow([p[0], y, p[2]], [1.4, 1.1, .6], 5); } };
+    World.addRig(r, c || World.cellAt(p[0], p[2])); this.gifts.push(r); return r;
   },
   // ---------- the House ----------
   toHouse(from) {
-    this.house = 1; this.from = from; this.save.at = from || 'city'; this.store(); this.exitT = 0; Game.start('office'); Game.story = 0; this.dress(); Player.grace = 2;
+    this.house = 1; this.from = from; this.save.at = from || 'city'; this.store(); this.exitT = 0; Game.start('office'); Game.story = 0; Game.fade(0); this.dress(); Player.grace = 2;
     const c = World.cellAt(Player.p[0], Player.p[2]), s = c && Rifts.wall(c); if (s) this.door(null, s, from || 'city', 'house'); Game.msg('The House', 3.5, 'It is bigger inside. Doors out do not stay where they were.');
   },
   room(c) { // every new room of the House may hold a way out, or the page
@@ -92,18 +109,30 @@ const Wander = {
   },
   // ---------- every frame ----------
   tick(dt) {
-    if (!this.on || Game.mode !== 'play') return; if ((this.hudT = (this.hudT || 0) - dt) > 0) return; this.hudT = .5;
-    const z = World.zone, i = World.zones && this.ks ? World.zones.indexOf(z) : -1, here = this.house ? 'The House' : PLACES[i >= 0 ? this.ks[i] : this.at].name; $('goal').textContent = `${here} · ${this.count()} of 9 keepsakes`;
-    const g = this.gifts.find(g => !g.off && V.dist(g.p, Player.p) < 28); if (g && !this.told) { this.told = 1; Game.note('Somebody left something here'); }
+    if (!this.on || Game.mode !== 'play') return; if (this.co) this.share(dt); if ((this.hudT = (this.hudT || 0) - dt) > 0) return; this.hudT = .5;
+    const z = World.zone, i = World.zones && this.ks ? World.zones.indexOf(z) : -1, here = this.house ? 'The House' : PLACES[i >= 0 ? this.ks[i] : this.at].name; const lk = this.calm && !this.house && i >= 0 ? (this.save.lit[this.ks[i]] || []).length : -1; $('goal').textContent = `${here} · ${this.count()} of 9 keepsakes${lk >= 0 && lk < 3 && !this.save.found[this.ks[i]] ? ` · ${lk} of 3 lamps lit` : ''}${this.co ? (Net.on ? ' · together' : ' · alone') : ''}`;
+    const g = this.gifts.find(g => !g.off && !g.hide && V.dist(g.p, Player.p) < 28); if (g && !this.told) { this.told = 1; Game.note('Somebody left something here'); }
+  },
+  // ---------- together ----------
+  share(dt) {
+    const P = Player; if (!Net.on) { if (!this.gone) { this.gone = 1; Game.msg('The other player is gone', 4, 'You can go on alone'); } return; }
+    if ((this.sendT -= dt) <= 0) { this.sendT = .045; const g = P.slots && P.slots[P.cur]; Net.send({ t: 's', p: P.p.map(v => +v.toFixed(2)), v: P.v.map(v => +v.toFixed(2)), yaw: +P.yaw.toFixed(3), pitch: +P.pitch.toFixed(3), c: P.crouched ? 1 : 0, g: g && g.k, dead: P.dead ? 1 : 0, at: this.house ? 'house' : this.at }, 1); }
+  },
+  got(d) {
+    if (d.t === 's') { this.net = { ...d, at: performance.now() }; const here = d.at === this.at && !this.house; if (this.rival && (this.rival.dead || !Game.squads.includes(this.rival.S) || !here)) { const S = this.rival.S; Game.squads.splice(Game.squads.indexOf(S) >>> 0, Game.squads.includes(S) ? 1 : 0); this.rival = null; Game._actors = null; } if (here && !this.rival) { this.rival = new Rival(d.p); this.rival.look = 'suit1'; } if (this.rival) this.rival.net = this.net; return 1; }
+    if (d.t === 'wgo') { if (d.to !== this.at) { Game.note('The other player went through a door. You follow'); this.through({ to: d.to, here: d.here }, 1); } return 1; }
+    if (d.t === 'wl') { this.light(d.k, d.i, null, 1); return 1; }
+    if (d.t === 'wk') { const g = this.gifts.find(q => q.k === d.k); if (g && !g.off) { g.hide = 0; g.use(1); } else { this.save.found[d.k] = 1; Game.note(`The other player found ${PLACES[d.k].keep}`); } return 1; }
+    return 0;
   },
   died() { Game.msg('You wake somewhere else', 1e9, 'Press {ok} to go on'); },
   respawn() { if (Player.slots) this.keep(); this.save.kit && (this.save.kit.hp = 100); this.told = 0; this.go(this.house ? (this.from || 'city') : this.at, null); },
-  page() { const s = this.load(), n = s ? Object.keys(s.found).length : 0; $('wsay').textContent = s ? `${n} of 9 keepsakes found. Last seen: ${PLACES[s.at === 'house' ? 'city' : s.at].name}.` : 'Nothing found yet.'; $('wgo').textContent = s ? 'Wander on' : 'Wander'; $('wnew').hidden = !s; $('wnew').textContent = 'Start over'; this.sure = 0; },
+  page() { this.co = 0; const s = this.load(), n = s ? Object.keys(s.found).length : 0; $('wsay').textContent = s ? `${n} of 9 keepsakes found. Last seen: ${PLACES[s.at === 'house' ? 'city' : s.at].name}.` : 'Nothing found yet.'; $('wgo').textContent = s ? 'Wander on' : 'Wander'; $('wnew').hidden = !s; $('wnew').textContent = 'Start over'; this.sure = 0; },
 };
 {
   const pop = Game.populate, menu = Game.toMenu;
-  Game.populate = function (c) { const r = pop.apply(this, arguments); if (Wander.on && Wander.house) Wander.room(c); return r; };
-  Game.toMenu = function () { if (Wander.on && Player.slots && !Player.dead) Wander.keep(), Wander.store(); Wander.on = 0; return menu.apply(this, arguments); };
+  Game.populate = function (c) { if (Wander.on && Wander.calm && Wander.house) { Wander.room(c); return; } const r = pop.apply(this, arguments); if (Wander.on && Wander.house) Wander.room(c); return r; };
+  Game.toMenu = function () { if (Wander.on && Player.slots && !Player.dead) Wander.keep(), Wander.store(); Wander.on = 0; if (Wander.co) { Wander.co = 0; Net.close(); } return menu.apply(this, arguments); };
   const b = id => document.getElementById(id);
   if (b('wgo')) { b('wgo').addEventListener('click', () => { Wander.fresh_ = 0; play('wander'); }); b('wnew').addEventListener('click', () => { if (!Wander.sure) { Wander.sure = 1; b('wnew').textContent = 'Sure? Everything found is lost. Press again'; return; } Wander.fresh_ = 1; play('wander'); }); }
 }

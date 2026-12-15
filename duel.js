@@ -75,6 +75,7 @@ const Duel = {
   check() { if (this.endT || max(this.me, this.them) < this.goal) return; const won = this.me > this.them; this.endT = 7; Game.msg(won ? 'You win' : 'They win', 7, `${this.me} to ${this.them}`); Net.send({ t: 'end' }); },
   hud() { const h = $('duelhud'); if (!h) return; h.hidden = !this.on; h.innerHTML = `You <b>${this.me}</b> · <b>${this.them}</b> Them`; },
   got(d) {
+    if (d.t === 'go' && d.mode === 'coop') { Wander.coNext = d.seed; play('wander'); return; } if (Wander.co && Wander.on && Wander.got(d)) return;
     if (d.t === 'go') { this.next = [d.seed, d.map]; play('duel'); return; }
     if (!this.on) return;
     if (d.t === 's') { this.net = { ...d, at: performance.now() }; if (!d.dead && (!this.rival || this.rival.dead)) this.rival = new Rival(d.p); if (this.rival && !this.rival.dead) this.rival.net = this.net; }
@@ -83,7 +84,7 @@ const Duel = {
     else if (d.t === 'dead') { if (this.rival) this.rival.fall(d.dir); this.me++; this.hud(); Game.note(`Down. You ${this.me} · ${this.them} Them`); Perks.gain && Perks.gain(25); this.check(); }
     else if (d.t === 'end') { this.check(); }
   },
-  linked() { $('dsay').textContent = 'Linked.'; if (Net.host_) { const seed = (Math.random() * 2 ** 31) | 0, map = $('dpick').value; Net.send({ t: 'go', seed, map }); this.next = [seed, map]; play('duel'); } },
+  linked() { $('dsay').textContent = 'Linked.'; if (Net.host_) { const seed = (Math.random() * 2 ** 31) | 0, map = $('dpick').value; if ($('dmode') && $('dmode').value === 'coop') { Net.send({ t: 'go', seed, mode: 'coop' }); Wander.coNext = seed; play('wander'); return; } Net.send({ t: 'go', seed, map }); this.next = [seed, map]; play('duel'); } },
   lost() { if (!this.on) return; Game.msg('The other player is gone', 4, 'Back to the menu'); this.endT = 4; Net.close(); },
   stop() { this.on = 0; this.rival = null; Net.close(); this.hud(); },
 };
