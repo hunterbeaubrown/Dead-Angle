@@ -162,12 +162,13 @@ class Squad {
     this.said[k] = this.time + (k === 'cover' || k === 'reload' ? 7 : 4); this.sayAt = this.time + 1.3; Game.say(e, pick(LINES[k]));
   }
   // Only a few soldiers may shoot at once, which keeps fights readable and gives fire-and-movement its rhythm
-  token(e) { if (this.tokens.has(e)) return true; if (this.tokens.size >= (this.alive.length > 3 ? 3 : 2)) return false; this.tokens.add(e); return true; }
+  token(e) { if (this.tokens.has(e)) return true; if (this.tokens.size >= (this.alive.length > 3 ? (this.wary ? 4 : 3) : 2)) return false; this.tokens.add(e); return true; }
   release(e) { this.tokens.delete(e); }
 
   spot(e, p, v) { // a soldier has eyes on the player
     const first = !this.contact, gap = this.time - this.lk.t;
     this.lk.p = [...p]; this.lk.v = [v[0], v[2]]; this.lk.t = this.time;
+    if (first) { this.wary = 1; for (const s of Game.squads) if (s !== this && !s.contact && s.alive.some(a => V.dist(a.p, p) < 38)) { s.alert = true; s.wary = 1; s.stirAt = s.time; s.seedProb(p); s.roleAt = 0; } } // he radios the ones nearby
     if (first || gap > 5) { this.contact = true; this.roleAt = 0; this.visAt = 0; this.say(e, 'contact', true); Game.onContact(); this.alive.forEach(a => a.drop()); }
   }
   hear(p, r, loud) { // a noise gives a rough position, not sight
@@ -175,6 +176,8 @@ class Squad {
     const room = World.cellAt(p[0], p[2]), e = this.alive.filter(a => V.dist(a.p, p) < r * (World.cellAt(a.p[0], a.p[2]) === room ? 1 : .55)).sort((a, b) => V.dist(a.p, p) - V.dist(b.p, p))[0]; if (!e) return;
     if (this.contact && this.time - this.lk.t < 3) return;
     const j = loud ? .8 : 1.6, q = [p[0] + rnd(-j, j), p[1], p[2] + rnd(-j, j)];
+    if (!this.contact && !this.alert && !loud && this.beats && this.time > (this.susAt || 0) && Beat.hear(this, q)) { this.susAt = this.time + 7; return; } // a soft sound: one of them goes to look
+    this.stirAt = this.time;
     this.seedProb(q); if (loud && this.contact) { this.lk.p = q; this.lk.v = [0, 0]; this.lk.t = this.time - 2.5; this.visAt = 0; }
     if (this.time > (this.heardAt || 0)) { this.heardAt = this.time + 3; this.say(e, 'heard'); this.alert = true; this.alive.forEach(a => { if (a.role === 'search' || a.role === 'patrol') a.drop(); }); }
   }
@@ -187,6 +190,8 @@ class Squad {
       if (d2(S.lk.p, S.anchor) > 2.2) { S.anchor = [...S.lk.p]; S.still = 0; } else S.still += dt;
       if (S.time > S.visAt) { S.visAt = S.time + .55; const c = S.lk.p.join() + World.ver; if (c !== S.visKey && World.askVis(S)) S.visKey = c; }
     }
+    if (!fighting) Hush.look(S, dt);
+    if (S.beats && !fighting && (S.alert || S.contact) && S.time - max(S.lk.t, S.stirAt || 0) > 45) { S.alert = false; S.contact = false; S.wary = 1; S.say(S.alive[0], 'calm', true); for (const e of S.alive) if (e.beat) Object.assign(e.beat, { sus: null, back: 1, go: 0, wait: 0 }); S.roleAt = 0; } // they give up looking, and go back, warier
     if (since > 1 || !S.contact) S.trackProb(dt, since);
     if (S.time > S.roleAt || S.mode !== (fighting ? 'fight' : 'search')) S.assign(fighting);
     for (const e of S.alive) e.update(dt);
@@ -216,14 +221,16 @@ class Squad {
     } e.goal2 = b; return b;
   }
   assign(fighting) {
-    const S = this, n = S.alive.length, was = S.mode; S.mode = fighting ? 'fight' : 'search'; S.roleAt = S.time + rnd(6, 9);
+    const S = this, n = S.alive.length, was = S.mode; S.mode = fighting ? 'fight' : 'search'; S.roleAt = S.time + (S.wary ? rnd(3.5, 6) : rnd(6, 9));
     const set = (e, r) => { if (e.role !== r) { e.role = r; e.side = 0; if (!e.act || !['flipTable', 'toppleBlock', 'throwGrenade', 'melee'].includes(e.act.name)) e.drop(); } };
     if (!fighting) { if (was === 'fight') { S.say(S.alive[0], 'lost', true); S.said.search = 0; } else if (S.contact && rnd() < .5) S.say(pick(S.alive), 'search'); S.tokens.clear(); for (const e of S.alive) set(e, S.contact || S.alert ? 'search' : 'patrol'); return; }
     if (n === 1) { const e = S.alive[0]; if (!e.fellBack) { e.fellBack = 1; S.say(e, 'alone', true); set(e, 'fallback'); } else set(e, rnd() < .35 ? 'flank' : 'pin'); return; }
     // leapfrog: whoever was pinning last time moves next time
-    const order = [...S.alive].sort((a, b) => (b.role === 'flank') - (a.role === 'flank') || (b.sees - a.sees) || d2(a.p, S.lk.p) - d2(b.p, S.lk.p)), pins = floor(n / 2);
+    const order = [...S.alive].sort((a, b) => (b.role === 'flank') - (a.role === 'flank') || (b.sees - a.sees) || d2(a.p, S.lk.p) - d2(b.p, S.lk.p)), pins = floor(n / (S.wary && n > 2 ? 3 : 2));
     order.forEach((e, i) => { set(e, i < pins ? 'pin' : 'flank'); if (i >= pins) e.side = (i - pins) % 2 ? -S.lastSide || 1 : 0; });
-    if (S.still > 6 && S.time > S.nadeAt) { const g = order.find(e => e.nades > 0 && S.grenadeArc(e)); if (g) { S.nadeAt = S.time + 6; set(g, 'flush'); } }
+    // when he is reloading, healing or hurt, the nearest flanker closes in
+    if (S.wary && n > 1 && (Player.reloadT > 0 || Player.kitT > 0 || Player.hp < 40)) { const r = order.filter(e => e.role === 'flank').sort((a, b) => d2(a.p, S.lk.p) - d2(b.p, S.lk.p))[0]; if (r && !(r.rush > S.time)) { r.rush = S.time + 5; r.drop(); S.say(r, 'flank'); } }
+    if (S.still > (S.wary ? 3.5 : 6) && S.time > S.nadeAt) { const g = order.find(e => e.nades > 0 && S.grenadeArc(e)); if (g) { S.nadeAt = S.time + (S.wary ? 4.5 : 6); set(g, 'flush'); } }
     if (S.time > S.blockAt) { const b = order.find(e => e.role !== 'flush' && S.findBlock(e)); if (b) { S.blockAt = S.time + 12; set(b, 'block'); } else S.blockAt = S.time + 3; }
     if (S.still > 3) S.say(order[0], Player.behindFlip ? 'behind' : 'crouch');
   }
@@ -243,9 +250,9 @@ class Squad {
     // Moving through the player's sight is expensive, so flank routes bend through other rooms by themselves
     const pen = i => (vis[i] & 1 ? (o.flank || o.away ? 1.6 : .35) : 0) + (close(i) < 3.5 ? 2.5 : 0);
     const r = World.flood(e.p, pen, (i, c) => {
-      const d = close(i); if (d < (o.flank ? 3 : 4) || d > 19) return null;
+      const d = close(i), rush = o.flank && e.rush > S.time; if (d < (rush ? 2 : o.flank ? 3 : 4) || d > 19) return null;
       const x = World.cx(i), z = World.cz(i); let s = c;
-      if (o.flank) { const a = angDiff(bearing(lk, x, z), ref); if (abs(a) < 1.05 || (e.side && Math.sign(a) !== e.side)) return null; s += -3.5 * min(abs(a), 2.3) + abs(d - 6.5) * .6; }
+      if (o.flank) { const a = angDiff(bearing(lk, x, z), ref); if (abs(a) < 1.05 || (e.side && Math.sign(a) !== e.side)) return null; s += -3.5 * min(abs(a), 2.3) + abs(d - (rush ? 3.2 : 6.5)) * (rush ? 1.2 : .6); }
       else if (o.away) { if (d < 9) return null; s = c * .5 - d * .5; } else s += abs(d - 8.5) * .35;
       for (const q of claims) if (hypot(q[0] - x, q[1] - z) < 1.3) return null;
       const cv = S.coverAt(i); if (!cv) { if (!o.flank || !(vis[i] & 1)) return null; s += 6; } else if (cv.type === 'corner') s += .8;
@@ -324,10 +331,10 @@ class Soldier {
   sense(dt) {
     this.senseT -= dt; if (this.senseT > 0) return; const step = .1; this.senseT = step;
     const S = this.S, P = Player, e = this.eye(), t = P.eye(), d = V.sub(t, e), dist = V.len(d); this.sees = 0; if (P.dead) return;
-    const off = abs(angDiff(atan2(-d[0], -d[2]), this.yaw)), fov = S.contact ? 1.75 : 1.0;
+    const off = abs(angDiff(atan2(-d[0], -d[2]), this.yaw)), fov = S.contact ? 1.75 : S.wary || S.alert ? 1.25 : 1.0;
     const visible = dist < (P.cl > .5 ? (S.contact ? 3.4 : 2.2) : World.level && World.level.field ? (P.veh ? 75 : 46) : 34) && (off < fov || dist < 1.4) && (World.los(e, t) || World.los(e, [P.p[0], P.p[1] + P.h * .55, P.p[2]]));
     if (visible) { // darkness, distance, crouching and stillness all buy the player time
-      const light = clamp(World.lightAt(P.p[0], P.p[2], P.p[1]) * 1.6 + (P.flash ? .5 : 0), .25, 1), k = light * clamp(1.5 - dist / 24, .2, 1) * (P.crouched ? .6 : 1) * (S.contact ? 9 : 2.6) * (off > .6 && !S.contact ? .5 : 1);
+      const light = clamp(World.lightAt(P.p[0], P.p[2], P.p[1]) * 1.6 + (P.flash ? .5 : 0), .25, 1), k = light * clamp(1.5 - dist / 24, .2, 1) * (P.crouched ? .6 : 1) * (S.contact ? 9 : S.alert ? 2.6 : 1.15) * (S.wary ? 1.7 : 1) * (off > .6 && !S.contact ? .5 : 1);
       this.aware = min(1, this.aware + k * step); if (this.aware >= 1) { this.sees = 1; S.spot(this, P.p, P.v); }
     } else this.aware = max(S.contact ? .35 : 0, this.aware - step * .4);
   }
@@ -345,6 +352,7 @@ class Soldier {
     const g = Game.threat(this);
     if (g && !this.fleeing && !this.vault) { this.drop(); this.fleeing = 1; this.fleeT = S.time + 3; if (g.own !== this) S.say(this, g.n ? 'charge' : 'dodge', true); if (!this.goWhere((i, c) => hypot(World.cx(i) - g.p[0], World.cz(i) - g.p[2]) > 5.5 ? c : null)) this.fleeing = 0; }
     if (this.fleeing) { this.crouchTo = 0; this.gunTo = .2; if (this.follow(dt, 5.4) || S.time > this.fleeT) this.fleeing = 0; return; }
+    if (Beat.run(this, dt)) return; // nobody has disturbed him yet: he keeps to his post or his route
     if (this.sees && V.dist(this.p, Player.p) < 1.7 && (!this.act || this.act.name !== 'melee') && !Player.dead) { this.drop(); this.plan = [ACTIONS.melee]; }
     if (this.act && this.act.name === 'fireFromCover' && !this.coverOK()) { if (S.time - S.lk.t < 1) S.say(this, 'flanked'); this.cover = null; this.drop(); }
     // caught in the open at close range while walking somewhere: deal with it
@@ -433,7 +441,7 @@ class Soldier {
     for (const k in J) { const up = part === 'head' ? (k === 'he' || k === 'ne' ? 1.6 : .6) : part === 'leg' ? (k[0] === 'f' || k[0] === 'k' ? 2 : .4) : 1; const v = V.add(V.add(this.v, dir, force * up * rnd(.7, 1.2)), [rnd(-.4, .4), rnd(.2, .9) * min(force / 2.5, 2.5), rnd(-.4, .4)]); this.R[k] = { p: J[k], v }; }
     this.len = BONES.map(([a, b]) => V.dist(J[a], J[b]));
     Game.drop(this); if (!this.noGun) World.loose.push({ kind: 'gun', item: { k: this.gunK, ammo: max(4, this.ammo), res: this.G.mag }, x: this.gunP[0], y: this.gunP[1], z: this.gunP[2], v: [dir[0] * 1.5, 1.5, dir[2] * 1.5], r: [this.yaw, 0, rnd(-1, 1)], w: [rnd(-4, 4), rnd(-3, 3), rnd(-6, 6)], draw: M => gunModel(this.gunK, M, SOLID) });
-    const left = this.S.alive.filter(a => !a.dead); this.S.roleAt = 0; if (left.length) setTimeout(() => !left[0].dead && this.S.say(left[0], 'down', true), 500); Game.onKill(this);
+    const left = this.S.alive.filter(a => !a.dead); this.S.roleAt = 0; if (left.length && !this.quiet) setTimeout(() => !left[0].dead && this.S.say(left[0], 'down', true), 500); Game.onKill(this);
   }
   ragdoll(dt) {
     this.deadT += dt; if (this.deadT > 7 || dt <= 0) return; const R = this.R, sub = dt > .012 ? 2 : 1, h = dt / sub, hard = World.near(R.pe.p[0], R.pe.p[2], 1.4), fl = World.floor(R.pe.p[0], R.pe.p[2]);

@@ -4,7 +4,7 @@
 // What a control is called on the keyboard and on the controller. Text may say {use}, {gear}...; Pad.text fills it in.
 const CONTROLS = {
   use: ['E', 'X'], reload: ['R', 'X'], jump: ['Space', 'A'], crouch: ['C', 'B'], swap: ['1 / 2', 'Y'], melee: ['4', 'Hold Y'], gear: ['3', 'D-pad left'], cloak: ['4', 'D-pad right'], heal: ['H', 'D-pad up'], flash: ['F', 'D-pad down'], plant: ['T', 'D-pad right'], blow: ['B', 'Hold D-pad right'],
-  nade: ['G', 'RB'], slow: ['Q', 'LB'], kick: ['V', 'Right stick'], sprint: ['Shift', 'Left stick'], fire: ['left click', 'RT'], aim: ['right click', 'LT'], map: ['M', 'View'], pause: ['P', 'Menu'], ok: ['Enter', 'A'], back: ['Esc', 'B'], boost: ['Shift', 'B'], down: ['C', 'B'],
+  nade: ['G', 'RB'], slow: ['Q', 'Tap LB'], blink: ['5', 'LB + A'], sight: ['6', 'LB + B'], shade: ['7', 'LB + X'], shove: ['8', 'LB + Y'], kick: ['V', 'Right stick'], sprint: ['Shift', 'Left stick'], fire: ['left click', 'RT'], aim: ['right click', 'LT'], map: ['M', 'View'], pause: ['P', 'Menu'], ok: ['Enter', 'A'], back: ['Esc', 'B'], boost: ['Shift', 'B'], down: ['C', 'B'],
 };
 const Pad = {
   on: 0, gp: null, b: [], t: [], st: {}, l: [0, 0], r: [0, 0], mag: 0, run: 0, crouchT: 0, near: null, nearT: 0, last: null, snap: 0, rep: 0, fx: 0, xbox: /xbox/i.test(navigator.userAgent),
@@ -27,13 +27,17 @@ const Pad = {
     // ---------- moving ----------
     const V_ = P.veh, buggy = V_ && V_.k !== 'heli' && !V_.ship, M = P.mech; this.hold('KeyW', L[1] < -.35); this.hold('KeyS', L[1] > .35); this.hold('KeyA', L[0] < -.35); this.hold('KeyD', L[0] > .35);
     if (V_) { this.hold('Space', B[0]); this.hold(buggy || V_.ship ? 'ShiftLeft' : 'KeyC', B[1] || ((buggy || V_.ship) && B[10])); if (V_.ship) this.hold('KeyC', B[5]); if (hit(2)) press('KeyE'); if (hit(11) || hit(3)) press('KeyV'); if (hit(4)) press('KeyQ'); this.run = 0; }
+    else if (B[4] && !M || this.art) { // LB held: the face buttons cast the arts; LB on its own is slow time
+      if (hit(4)) this.lbUsed = 0; const A = ['Digit5', 'Digit6', 'Digit7', 'Digit8']; for (let i = 0; i < 4; i++) if (hit(i) && B[4]) { press(A[i]); this.lbUsed = 1; if (!i) this.art = 1; } if (this.art && !B[0]) { release('Digit5'); this.art = 0; }
+    }
     else {
+      if (up(4) && !this.lbUsed && !M) press('KeyQ'); if (up(4)) this.lbUsed = 0;
       if (hit(0)) { press('Space'); this.low = 0; } if (up(0)) release('Space'); if (hit(10)) { this.run = !this.run; if (this.run) this.low = 0; } if (this.mag < .4 || L[1] > -.2 || B[6]) this.run = 0; this.hold('ShiftLeft', this.run);
       if (hit(1)) { if (P.sprint || hypot(P.v[0], P.v[2]) > 5.2) { this.crouchT = .25; this.low = 0; } else this.low = !this.low; this.run = 0; } this.crouchT -= dt; this.hold('KeyC', this.low || this.crouchT > 0);
       // X: tap takes what is in front of you or reloads; holding always means "use", so that a table can be flipped
-      if (hit(2)) { this.x = 0; if (P.rig() || P.ride() || P.item() || P.suit() || M) { press('KeyE'); this.x = 1; } } if (B[2] && !this.x && this.t[2] > .28) { this.x = 1; press('KeyE'); } if (up(2) && !this.x) press('KeyR');
+      if (hit(2)) { this.x = 0; if (P.rig() || P.ride() || P.item() || P.suit() || M || Hush.tip()) { press('KeyE'); this.x = 1; } } if (B[2] && !this.x && this.t[2] > .28) { this.x = 1; press('KeyE'); } if (up(2) && !this.x) press('KeyR');
       if (B[3] && this.t[3] > .28 && !this.y) { this.y = 1; press('Digit4'); } if (up(3)) { if (!this.y && !M) { const n = P.cur === 2 ? P.was : P.cur ? 0 : 1; if (P.slots[n]) P.swap(n); } this.y = 0; }
-      if (hit(4)) press('KeyQ'); if (hit(5)) press('KeyG'); if (up(5)) release('KeyG'); if (hit(11)) press('KeyV'); if (hit(12)) press('KeyH'); if (hit(13)) press('KeyF'); if (hit(14)) press('Digit3');
+      if (hit(4) && M) press('KeyQ'); if (hit(5)) press('KeyG'); if (up(5)) release('KeyG'); if (hit(11)) press('KeyV'); if (hit(12)) press('KeyH'); if (hit(13)) press('KeyF'); if (hit(14)) press('Digit3');
       if (M) { if (hit(15)) press('Digit4'); } else { if (B[15] && this.t[15] > .3 && !this.c) { this.c = 1; press('KeyB'); } if (up(15)) { if (!this.c) press('KeyT'); this.c = 0; } }
     }
     // ---------- triggers ----------

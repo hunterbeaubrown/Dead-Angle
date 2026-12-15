@@ -11,6 +11,7 @@ Published:
 - Version 6 (this redesign): https://claude.ai/artifact/PWDAPEt8rwJBDco8CNfFT9, slug `b63d1d64-8551-48c0-be30-9cf4cfa619c4`. Public since 2026-12-14 at the latest (the sharing was changed after publishing): ask before changing it.
 - Version 7 (Part Two, battles, space, perks), private: https://claude.ai/artifact/Pkvzu1np9fF94y9ioGduFu, slug `b84b4f6a-4838-4672-80f5-0ccd5ca6ad40`.
 - Version 8 (faster, limbo, climbing, own soldier voices), private: https://claude.ai/artifact/DDrW1NfKiCKFWQVEQCCV1p, slug `62f9183d-6b01-4b19-9c4e-df6a531ce927`.
+- Version 9 (stealth, dream arts, guard beats, offices, new side jobs), private: https://claude.ai/artifact/TG7jtJbrzAKj6Gqo2BNz8h, slug `d4a9ea3d-cdc3-4f2d-b2bb-7bb6830c3cca`.
 
 Publish only the files in the project root that the game loads (index.html, the scripts it names, and sculptor.js, which models.js starts
 as a background worker), never `tools/`, `docs/`, `shelf/`, `gift/` or `versions/`.
@@ -42,7 +43,8 @@ every change. Names for the title page go into `GIFT` at the top of menu.js.
 | limbo.js | deaths that matter: threads, and the walk through limbo when they run out (`Limbo`) |
 | voice.js | the soldiers' voices, made from nothing: a throat with five resonances, then a helmet radio (`Voice`). Only words in `WORDS` can be said |
 | climb.js | vaulting and mantling (`Climb`) |
-| city.js | the rainy night city: streets, shops, flats, towers; `district()`, `crown()` |
+| stealth.js | the quiet way: guard posts, routes and talking pairs (`Beat`); suspicion, bodies found, takedowns from behind, carrying bodies (`Hush`); the dream arts Blink, Dark vision, Shadow walk, Shove, paid for with will (`Arts`); side jobs `listen` (eavesdrop for a safe's numbers), `ghost` (steal it before the keeper burns it), `bring` (kill, or knock out and carry) |
+| city.js | the rainy night city: streets, shops, flats, offices (three floors, all enterable), towers; `district()`, `crown()` |
 | rifts.js | doors that lead into a stranger's dream |
 | heist.js | the story itself: `CAST`, `SCRIPT`, `MISSIONS`, `ENDINGS`, and the map screen |
 | battles.js | the maps of the Battles menu; `land()`, levels laid out with letters |
@@ -89,13 +91,14 @@ They are not loaded. Some hooks for them remain in game.js (`Player.B`, `L.own`)
 - `battle(0..4)` loads a battle, `fight(30)` lets it run; `battle(4)` is space, then `orbits('land'|'fly'|'bomb', 300, {god:1})`.
 - `go2([['mail','crew']])` (tools/go.js) runs bots without vehicles, `st()` shows how far they are; `later([...],reach)` checks that every side job can be walked to.
 - `see(p,yaw,pitch)`, `seeB(distance,yaw,height,pitch)` put the camera somewhere, `see0()` gives it back. The page is slow while the browser pane is hidden.
+- `flow(n)` (perf.js) only draws frames; to let the game run in a job use `for(let i=0;i<n;i++)Game.tick(1/60)` with `Game.mode='play'` (press() needs it).
 - `bot(60,{fresh:1})` plays Endless (call `Story.hang();Game.story=0;Game.start('office')` first).
 - One call longer than about 45 s of real time fails. `mission()` switches saving off until the page is reloaded.
 
 **Without the browser pane:** `python tools/lab.py job.js` runs the game in an invisible Edge window with the real graphics card, loads all test tools, runs the job and
 prints what it returns; `await shot('name')` saves a picture. This is the quickest way to test (menus need the pane). `tools/look.js` makes contact sheets
 (`lookAt`, `grid`, `stairsShow('hotel')`, `roomsShow('city')`), `tools/perf.js` measures frames (`perf(10)`, `trial()`).
-Bots cannot drive a walker (side job `walker`) or blow up the tanks in `fuel`; both were checked by hand-written tests and work.
+Bots cannot drive a walker (side job `walker`), blow up the tanks in `fuel`, eavesdrop or blow safes (`tickets`, `m_bags`), or use takedowns and the arts; all of these were checked by hand-written tests and work.
 
 `tools/patch.ps1` applies several exact replacements at once.
 
@@ -106,7 +109,7 @@ Bots cannot drive a walker (side job `walker`) or blow up the tanks in `fuel`; b
 - There is no remote: nothing is uploaded to GitHub. The commit identity is a local placeholder, so no private email is stored.
 
 ## Versions
-`versions/v1` to `v8` are snapshots of each published version (v5 and v6 = 2026-12-13, v7 and v8 = 2026-12-14). They are history: do not edit them, and leave
+`versions/v1` to `v9` are snapshots of each published version (v5 and v6 = 2026-12-13, v7 and v8 = 2026-12-14, v9 = 2026-12-15). They are history: do not edit them, and leave
 them out of searches. Add a new one whenever a version is published.
 
 ## Open points
@@ -114,6 +117,9 @@ them out of searches. Add a new one whenever a version is published.
 - The controller was tested with a pretend one, not a real pad or an Xbox. Frame rate on an Xbox is unknown; the picture sharpness adapts by itself, and "Best graphics" can be turned off.
 - Story voices use the browser's speech; quality varies, Edge usually has the best. Soldiers have their own (voice.js): Windows' speech recogniser understood 79 of 80 lines, 72 of 80
   through the helmet radio, choosing from the list of all lines. Nobody has judged by ear yet whether they sound good; there is a switch in Options.
+
+- Version 9 (stealth, arts, offices, new side jobs) was tested by bots and hand-written tests only: how hard it is to stay unseen, how fast guards notice (ai.js `sense`), and how much will the arts cost (`ARTS`) still want a human's judgement.
+- The flats' upper stairs and a few doorways next to street crates can still catch a soldier for a moment (`blocks()` lists them); soldiers find another way after a second.
 
 ## Ideas for directions
 - Bring back Magda's house from `shelf/` as an edited mission.

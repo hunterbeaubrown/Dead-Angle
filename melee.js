@@ -99,7 +99,7 @@ const Melee = {
 Object.assign(Soldier.prototype, {
   stun: 0, blockT: 0,
   stagger(t) { if (this.dead || this.mech) return; this.stun = max(this.stun, t); this.S.release(this); this.drop(); this.meleeT = this.throwT = this.pushT = this.reloadT = 0; this.flinch = [rnd(-.5, .5), -.5]; this.burst = 0; if (this.ph2) { this.ph2 = this.kind === 'wraith' ? 'flee' : 'close'; this.tm = t + .6; } this.sw = 0; },
-  reel(dt) { this.stun -= dt; this.crouchTo = .55; this.gunTo = 0; this.yaw += sin(this.stun * 9) * dt * 1.4; this.accel(this.v[0] * .6, this.v[2] * .6, dt); if (rnd() < dt * 8) this.flinch = [rnd(-.35, .35), -.25]; },
+  reel(dt) { this.stun -= dt; if (this.grab) { this.v = [0, 0, 0]; this.crouchTo = .15; this.gunTo = 0; return; } this.crouchTo = .55; this.gunTo = 0; this.yaw += sin(this.stun * 9) * dt * 1.4; this.accel(this.v[0] * .6, this.v[2] * .6, dt); if (rnd() < dt * 8) this.flinch = [rnd(-.35, .35), -.25]; },
   canBlock() { return !this.vault && !this.reloadT && !this.throwT && !this.fleeing && !this.meleeT && !this.noGun && rnd() < [.10, .24, .42][opts.diff]; },
 });
 

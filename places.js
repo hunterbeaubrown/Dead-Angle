@@ -112,7 +112,7 @@ Object.assign(AREAS, {
   /* An aeroplane that came down here a long time ago: a twin-engined freighter with the wing on top. It slid in on its belly, broke behind the cockpit,
      left one wing in the sand and kept the other. What you see is single plates; each hangs on a block of hidden wall, so it can be shot to pieces. */
   wreck(B) {
-    const T = field(B, 'The wreck'), { c } = B, L = World.level || {}, G = L.ground || T.rock, M = { m: MAT.METAL }, H = .9, R = 1.95, alu = [.50, .52, .53], red = [.46, .10, .07], prim = [.30, .33, .22], dark = [.10, .10, .11];
+    const T = field(B, 'The wreck'), { c } = B, L = World.level || {}, G = L.ground || (L.theme === 'city' ? { mat: MAT.CONC, col: [.27, .26, .25] } : T.rock), M = { m: MAT.METAL }, H = .9, R = 1.95, alu = [.50, .52, .53], red = [.46, .10, .07], prim = [.30, .33, .22], dark = [.10, .10, .11];
     const w = p => { const a = B.rot(p[0], p[2]); return [a[0], p[1], a[1]]; }, dir = d => V.sub(w(d), w([0, 0, 0])), put = (p, y, z, s, col, o = M, need, mesh = BOX) => { // y: the long way of the piece, z: the way its face looks
       y = V.norm(dir(y)); z = dir(z); z = V.norm(V.add(z, y, -V.dot(z, y))); c.deco.push({ need, a: [SOLID, mesh, [...V.cross(y, z), ...y, ...z, ...w(p)], s, col, o] }); };
     const rod = (a, b, r, col, need, o = M, r2 = r) => { const d = V.sub(b, a); put(V.mix(a, b, .5), d, abs(V.norm(d)[1]) > .9 ? [1, 0, 0] : [0, 1, 0], [r * 2, V.len(d), r * 2], col, { ...o, t: r2 / r }, need, CYL); };
