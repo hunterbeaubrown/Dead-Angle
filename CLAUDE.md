@@ -13,6 +13,7 @@ Published:
 - Version 8 (faster, limbo, climbing, own soldier voices), private: https://claude.ai/artifact/DDrW1NfKiCKFWQVEQCCV1p, slug `62f9183d-6b01-4b19-9c4e-df6a531ce927`.
 - Version 9 (stealth, dream arts, guard beats, offices, new side jobs), private: https://claude.ai/artifact/TG7jtJbrzAKj6Gqo2BNz8h, slug `d4a9ea3d-cdc3-4f2d-b2bb-7bb6830c3cca`.
 - Version 10 (underground maps, rooms over shops, duel), private: https://claude.ai/artifact/6ftSkanvsNPF29oeNP6EvW, slug `2deba8f8-ba0f-4296-8499-cf287806437b`.
+- Version 11 (Sleepwalk: the open world of doors, the House), private: https://claude.ai/artifact/BvYpsyPHxmSVGVnNtVUzLY, slug `58756b68-e51d-4098-89f7-2acada0dc609`.
 
 Publish only the files in the project root that the game loads (index.html, the scripts it names, and sculptor.js, which models.js starts
 as a background worker), never `tools/`, `docs/`, `shelf/`, `gift/` or `versions/`.
@@ -56,6 +57,7 @@ every change. Names for the title page go into `GIFT` at the top of menu.js.
 | pad.js | Xbox controller: movement, aim help, vibration, moving through menus |
 | menu.js | title, side choice, mission replay, options |
 | game.js | Player, Game loop, input, HUD |
+| wander.js | Sleepwalk, the open world: `PLACES` (eight places and the House), `LINKS` between them. The place you are in is loaded with its linked places beside it (2×2 slots of 6 cells, grid 12): doors between them are seamless rifts; doors to places further away are closed doors that reload (`Wander.door`); every place has rift pairs into itself and a door to the House (Endless, whose new rooms may hold a way out, `Wander.room`). Nine keepsakes; saved in localStorage `deadangle-wander` |
 | duel.js | two players on two computers: `Net` (WebRTC, linked by pasting two codes, no server of ours), `Duel` (same map from one seed, first to ten), `Rival` (the other player as a puppet soldier). Each computer decides the damage its own player takes; shots and grenades are sent and fired again |
 
 `shelf/` holds what the owner asked to set aside and may want back: clinic.js (the old story), escher.js (Magda's house), space.js (the old space battle; the new one is in the root).
@@ -114,7 +116,7 @@ Bots cannot drive a walker (side job `walker`), blow up the tanks in `fuel`, eav
 - There is no remote: nothing is uploaded to GitHub. The commit identity is a local placeholder, so no private email is stored.
 
 ## Versions
-`versions/v1` to `v10` are snapshots of each published version (v5 and v6 = 2026-12-13, v7 and v8 = 2026-12-14, v9 and v10 = 2026-12-15). They are history: do not edit them, and leave
+`versions/v1` to `v11` are snapshots of each published version (v5 and v6 = 2026-12-13, v7 and v8 = 2026-12-14, v9, v10 and v11 = 2026-12-15). They are history: do not edit them, and leave
 them out of searches. Add a new one whenever a version is published.
 
 ## Open points
@@ -127,6 +129,7 @@ them out of searches. Add a new one whenever a version is published.
 - The flats' upper stairs and a few doorways next to street crates can still catch a soldier for a moment (`blocks()` lists them); soldiers find another way after a second.
 
 - Version 10 (underground maps, rooms over shops, duel): the duel was tested between two copies of the game in one browser only. Across the internet it needs both computers to reach each other: a public STUN server (Google's) helps, but some home routers will refuse without a relay (TURN) server, which we do not have. The claude.ai page may not allow the link; the gift file is the safer way to duel.
+- Sleepwalk (version 11) was tested by scripts only: loading, walking through doors, closed doors, the House, keepsakes, dying. Rifts close by themselves when nobody is within 16 m (open them near you in tests). Enemies come back each time a place is loaded.
 - Slow time in a duel only slows your own side; enemies' AI does not exist in a duel.
 
 ## Ideas for directions

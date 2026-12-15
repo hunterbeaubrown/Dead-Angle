@@ -88,7 +88,7 @@ input{accent-color:#ff5a26}input[type=checkbox]{width:18px;height:18px}
   <section class="page" id="p-main">
     <h1>Dead Angle</h1>
     <p id="lead">Four dreams, one inside the other, and a war on the far side of the doors.</p><p id="where"></p><p id="gift"></p>
-    <div class="col"><button id="cont" autofocus hidden>Continue</button><button id="go" autofocus>Play</button><button id="mapb" class="ghost" hidden>Map and side jobs</button><button id="mis" class="ghost" data-go="missions" hidden>Missions</button><button id="btl" class="ghost" data-go="battles">Battles</button><button id="endless" class="ghost">Endless</button><button class="ghost" data-go="duel">Duel</button><button class="ghost" data-go="perks">Perks</button><button class="ghost" data-go="opts">Options</button><button class="ghost" data-go="ctl">Controls</button><button id="full" class="ghost">Fullscreen</button><button id="quit" class="ghost" hidden>Main menu</button></div>
+    <div class="col"><button id="cont" autofocus hidden>Continue</button><button id="go" autofocus>Play</button><button id="mapb" class="ghost" hidden>Map and side jobs</button><button id="mis" class="ghost" data-go="missions" hidden>Missions</button><button id="sleep" class="ghost" data-go="wander">Sleepwalk</button><button id="btl" class="ghost" data-go="battles">Battles</button><button id="endless" class="ghost">Endless</button><button class="ghost" data-go="duel">Duel</button><button class="ghost" data-go="perks">Perks</button><button class="ghost" data-go="opts">Options</button><button class="ghost" data-go="ctl">Controls</button><button id="full" class="ghost">Fullscreen</button><button id="quit" class="ghost" hidden>Main menu</button></div>
   </section>
   <section class="page" id="p-role" hidden>
     <h2>Whose side are you on?</h2>
@@ -98,6 +98,8 @@ input{accent-color:#ff5a26}input[type=checkbox]{width:18px;height:18px}
   </section>
   <section class="page" id="p-missions" hidden><h2>Missions</h2><p id="misrole"></p><div class="col" id="mislist"></div><div class="col"><button class="ghost" data-go="main" data-back>Back</button></div></section>
   <section class="page" id="p-battles" hidden><h2>Battles</h2><p>Two armies, a handful of flags and a lot of vehicles. Hold more flags than they do, and their reinforcements run out first.</p><div class="set"><label>Size <select id="bsize"><option value="0">Small</option><option value="1">Normal</option><option value="2">Large</option></select></label></div><div class="col" id="btlist"></div><div class="col"><button class="ghost" data-go="main" data-back>Back</button></div></section>
+  <section class="page" id="p-wander" hidden><h2>Sleepwalk</h2><p>No missions. Every dream at once, joined by doors: some you can see through and walk through, some with a moment of black behind them, some that lead back into the same place from somewhere else. One door in a while leads into the House, which is bigger inside than out, and whose rooms change when you are not looking. Nine keepsakes are lying about, one in every place.</p><p id="wsay"></p>
+    <div class="col"><button id="wgo" autofocus>Wander</button><button id="wnew" class="ghost" hidden>Start over</button><button class="ghost" data-go="main" data-back>Back</button></div></section>
   <section class="page" id="p-duel" hidden><h2>Duel</h2><p>Two players, one on each computer, first to ten. One of you hosts and gets a code; the other pastes it and gets an answer to send back. Any chat will carry them.</p>
     <div class="set"><label>Map <select id="dmap" data-nav><option value="city">Night city</option><option value="desert">Desert ruins</option><option value="snow">Snowfield</option></select></label></div>
     <div class="col"><button id="dhost">Host a duel</button><button id="djoin" class="ghost">Join a duel</button></div>
@@ -156,5 +158,6 @@ input{accent-color:#ff5a26}input[type=checkbox]{width:18px;height:18px}
 <script src="quality.js"></script>
 <script src="game.js"></script>
 <script src="duel.js"></script>
+<script src="wander.js"></script>
 </body>
 </html>
