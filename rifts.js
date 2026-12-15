@@ -36,7 +36,7 @@ const Rifts = {
   },
   end(z, s) { const M = xf(...s.p, s.yaw); return { z, c: s.c, p: s.p, yaw: s.yaw, M, X: M.slice(0, 3), Z: M.slice(6, 9), wall: s.wall }; },
   build(S, L) {
-    this.ends = []; this.list = []; this.told = {}; this.near0 = 0; if (!World.zones || L.own) return; World.beyond = P => { const E = this.facing(P); return E && { zone: E.f.z, cell: E.f.c }; }; World.home0 = L.home; const Z = World.zones, used = [center(L.home), ...(S.door ? [S.door.p] : [])];
+    this.ends = []; this.list = []; this.told = {}; this.near0 = 0; if (!World.zones || L.own) return; World.beyond = P => { const E = this.facing(P); return E && { zone: E.f.z, cell: E.f.c }; }; World.home0 = L.home; const Z = World.zones.filter(z => !z.L.deep), used = [center(L.home), ...(S.door ? [S.door.p] : [])];
     const chain = Z.map((z, i) => [z, Z[i + 1]]).filter(q => q[1]); if (Z.length > 2) chain.push([Z[Z.length - 1], Z[0]]);
     for (const [a, b] of chain) { const s = this.spot(a, used), t = s && this.spot(b, used); if (!t) continue; used.push(center(s.c), t.p); this.hang(this.end(a, s), this.end(b, t)); }
     for (const z of Z.slice(1)) this.furnish(S, z);
@@ -81,9 +81,9 @@ const Rifts = {
   noise(p, r, loud) { for (const E of this.ends) if (E.r.k > .5) { const d = V.dist(p, E.p); if (d < r * .8) for (const s of Game.squads) s.hear(E.f.p, r - d, loud); } },
   // The way to somewhere in another dream: the next door that leads there
   route(q) {
-    const Z = World.zones; if (!Z) return q; const t = World.zoneAt(q.p[0], q.p[2]), z = World.zone; if (!t || t === z) return q; const seen = new Set([z]), todo = this.ends.filter(E => E.z === z).map(E => [E, E]); while (todo.length) { const [E, first] = todo.shift(), n = E.f.z; if (n === t) return { p: V.add(first.p, [0, 2.75, 0]), n: `${q.n}, through the door` }; if (seen.has(n)) continue; seen.add(n); for (const G of this.ends) if (G.z === n) todo.push([G, first]); } return q;
+    const Z = World.zones; if (!Z) return q; const t = World.zoneAt(q.p[0], q.p[2]), z = World.zone; if (!t || t === z) return q; if (z.L.deep || t.L.deep) return Depths.route(q, t); const seen = new Set([z]), todo = this.ends.filter(E => E.z === z).map(E => [E, E]); while (todo.length) { const [E, first] = todo.shift(), n = E.f.z; if (n === t) return { p: V.add(first.p, [0, 2.75, 0]), n: `${q.n}, through the door` }; if (seen.has(n)) continue; seen.add(n); for (const G of this.ends) if (G.z === n) todo.push([G, first]); } return q;
   },
-  marks() { const P = Player; return this.ends.filter(E => E.z === World.zone && !this.told[E.f.z.L.kind || 'main'] && V.dist(E.p, P.p) < 45).slice(0, 1).map(E => ({ p: V.add(E.p, [0, 2.75, 0]), n: 'A door that should not be here' })); },
+  marks() { const P = Player; return Depths.marks().concat(this.ends.filter(E => E.z === World.zone && !this.told[E.f.z.L.kind || 'main'] && V.dist(E.p, P.p) < 45).slice(0, 1).map(E => ({ p: V.add(E.p, [0, 2.75, 0]), n: 'A door that should not be here' }))); },
   // ---------- what is over there ----------
   furnish(S, z) {
     const c = (z.L.field ? World.cellAt(z.x0 + 36, z.z0 + 36) : this.cells(z)[0]), k = z.L.kind, cs = this.cells(z).filter(q => !z.L.field || q === c || z.L.flat(q.I - z.I, q.J - z.J)), put = (kind, q, o) => { const a = Game.free(q, 200, 0); if (a) Game.putItem(kind, [a[0], a[2] + .05, a[1]], o || {}); }, who = { desert: 'pilot', snow: 'keeper', garden: 'gardener', hotel: 'porter', office: 'porter' }[k], d = this.ends.find(E => E.z === z);

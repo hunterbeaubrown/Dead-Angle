@@ -49,6 +49,16 @@ const roomy = (B, x0, z0, x1, z1) => B.keep(x0, z0, x1, z1);
   };
 }
 
+// the rooms over a shop: up a stair by the side wall, a kitchen, a bedroom and a room full of stock
+function upstairs(B, s) {
+  const wp = { style: { mat: MAT.PAPER, col: pick([[.26, .22, .18], [.20, .23, .24], [.27, .20, .20]]) } };
+  B.stairs(5, 16, 5, 10, 2, { style: WALLS.conc([.22, .21, .20]) }); B.deck(1, [[5, 10, 7, 16]], { q: [4, 4, 20, 20], floor: { mat: MAT.PARQ, col: [.22, .15, .10] }, bot: { mat: MAT.PAINT, col: [.30, .29, .28] } });
+  B.up(1); const w = { ...s, h: ST - .25 }; B.wall(6, 4.2, 18, 4.2, { ...w, ops: [[7, 9.5, 'win'], [14.5, 17, 'win']] }); B.wall(6, 19.8, 18, 19.8, { ...w, ops: [[7, 9.5, 'win'], [14.5, 17, 'win']] }); B.wall(4.2, 6, 4.2, 18, { ...w, ops: [[11, 13, 'win']] }); B.wall(19.8, 6, 19.8, 18, { ...w, ops: [[7, 9.5, 'win'], [14.5, 17, 'win']] });
+  B.wall(12, 4.4, 12, 19.6, { ...wp, ops: [[7, 8.5, 'door'], [15, 16.5, 'door']] }); B.wall(12, 12, 19.6, 12, { ...wp, ops: [[15, 16.5, 'door']] }); B.rail(7, 10, 7, 16); B.rail(5, 16, 7, 16);
+  furnish(B, 12.2, 4.4, 19.6, 11.8, 'break'); B.prop('bed', 17.4, 16, 2.1, .6, 1.5); B.prop('wardrobe', 13, 18.6, 1.3, 2.2, .55); B.prop('couch', 14.2, 13.4, 2, .8, .85);
+  for (const z of [6, 18]) B.prop(rnd() < .5 ? 'shelf' : 'crate', 9, z, rnd() < .5 ? 2 : 1, rnd() < .5 ? 2.1 : 1, rnd() < .5 ? .5 : 1); B.prop('crate', 10.6, 12, 1, 2, 1); B.prop('table', 8.6, 13.4, 1.4, .76, 1);
+  B.lamps([[8.5, 8], [8.5, 16], [16, 8], [16, 16]], [1, .80, .56], 3, { look: 'bulb', y: 3.1, dead: .2 }); B.spot('upper', 9, 7, 0); B.up(0);
+}
 Object.assign(AREAS, {
   // ---- closed blocks ----
   highrise(B) {
@@ -63,8 +73,9 @@ Object.assign(AREAS, {
   // ---- blocks you can walk into ----
   shop(B) { // the ground floor of a tower block; four concrete cores hold up everything above
     const { c } = B, kind = pick(['bar', 'noodles', 'pawn', 'arcade']); field(B, { bar: 'The Blue Hour', noodles: 'Noodles, all night', pawn: 'Pawn and loan', arcade: 'Arcade' }[kind]); c.shop = kind; City.street(B); const col = pick(FRONTS), q = B.rect(4, 4, 20, 20), st = WALLS.plaster(pick([[.20, .12, .10], [.12, .16, .18], [.22, .20, .16]])), s = { style: st, stuff: 'brick' };
-    City.mass(c, ...q, 3.45, rnd(24, 44), { col }); for (const [x, z] of [[4, 4], [18, 4], [4, 18], [18, 18]]) { const r = B.rect(x, z, x + 2, z + 2); B.bar(x, z, x + 2, z + 2); const k = { x0: r[0], z0: r[1], x1: r[2], z1: r[3], y0: -2, y1: 3.45 }; k.look = () => GFX.put(SOLID, BOX, xf((r[0] + r[2]) / 2, 1.7, (r[1] + r[3]) / 2), [2, 3.5, 2], V.mul(col, 1.4), { m: MAT.CONC }); c.rocks.push(k); }
-    B.deco(SOLID, BOX, 12, .016, 12, 16, .03, 16, kind === 'bar' ? [.16, .09, .05] : [.20, .19, .18], { m: kind === 'bar' ? MAT.PARQ : MAT.TILE }); const h = { ...s, h: 3.4 }; B.wall(6, 4.2, 18, 4.2, { ...h, ops: [[7, 10, 'win'], [11.2, 12.8, 'door'], [14, 17, 'win']] }); B.wall(6, 19.8, 18, 19.8, { ...h, ops: [[7, 10, 'win'], [11.2, 12.8, 'door'], [14, 17, 'win']] }); B.wall(4.2, 6, 4.2, 18, { ...h, ops: [[8, 11, 'win']] }); B.wall(19.8, 6, 19.8, 18, { ...h, ops: [[12, 13.5, 'door'], [14.5, 17, 'win']] });
+    const top = 2 * ST - .05; City.mass(c, ...q, top, rnd(24, 44), { col }); for (const [x, z] of [[4, 4], [18, 4], [4, 18], [18, 18]]) { const r = B.rect(x, z, x + 2, z + 2); B.bar(x, z, x + 2, z + 2); B.up(1).bar(x, z, x + 2, z + 2); B.up(0); const k = { x0: r[0], z0: r[1], x1: r[2], z1: r[3], y0: -2, y1: top }; k.look = () => GFX.put(SOLID, BOX, xf((r[0] + r[2]) / 2, top / 2, (r[1] + r[3]) / 2), [2, top, 2], V.mul(col, 1.4), { m: MAT.CONC }); c.rocks.push(k); }
+    upstairs(B, s); // somebody lives over the shop
+    B.deco(SOLID, BOX, 12, .016, 12, 16, .03, 16, kind === 'bar' ? [.16, .09, .05] : [.20, .19, .18], { m: kind === 'bar' ? MAT.PARQ : MAT.TILE }); const h = { ...s, h: 3.4 }; B.wall(6, 4.2, 18, 4.2, { ...h, ops: [[7, 10, 'win'], [11, 13, 'door'], [14, 17, 'win']] }); B.wall(6, 19.8, 18, 19.8, { ...h, ops: [[7, 10, 'win'], [11, 13, 'door'], [14, 17, 'win']] }); B.wall(4.2, 6, 4.2, 18, { ...h, ops: [[8, 11, 'win']] }); B.wall(19.8, 6, 19.8, 18, { ...h, ops: [[12, 14, 'door'], [15, 17, 'win']] });
     const n = pick(NEON); if (kind === 'bar') { B.prop('counter', 8, 10, .8, 1.05, 6); B.prop('books', 5.2, 10, .5, 2.3, 4.6); for (const [x, z] of [[13, 8], [16.4, 9], [13, 15], [16.6, 15.4]]) B.prop('table', x, z, 1.4, .76, 1); B.prop('piano', 10, 16.6, 1.6, 1.25, .8); } else if (kind === 'noodles') { B.prop('counter', 12, 8.4, 6, 1.05, .8); B.prop('rack', 12, 6, 2.4, 2.1, .9); for (const [x, z] of [[8, 13], [12, 13], [16, 13], [10, 17], [15, 17]]) B.prop('table', x, z, 1.8, .76, 1); } else if (kind === 'pawn') { for (const z of [8, 12, 16]) { B.prop('shelf', 8, z, .5, 2.1, 2); B.prop('shelf', 11, z, .5, 2.1, 2); } B.prop('counter', 15.4, 10, .8, 1.05, 5); B.prop('cabinet', 17.6, 8, .6, 1.9, .9); } else for (const z of [7.6, 11.4, 15.6]) for (const x of [7, 10, 14.4]) B.prop('vending', x, z, .75, 1.9, 1);
     B.lamps([[8, 8], [16, 8], [8, 16], [16, 16]], kind === 'arcade' ? n : [1, .70, .42], 3, { y: 2.9, look: 'bulb', r: 9 }); for (const [x, z, X, f] of [[12, 4, 1, -1], [12, 20, 1, 1], [20, 12.7, 0, 1]]) { B.deco(SOLID, BOX, x + (X ? 0 : f * .5), 2.95, z + (X ? f * .5 : 0), X ? 5 : 1, .1, X ? 1 : 5, V.mul(n, .22), { m: MAT.CLOTH }); B.deco(NOCAST, BOX, x + (X ? 0 : f * .2), 3.3, z + (X ? f * .2 : 0), X ? 3.6 : .1, .4, X ? .1 : 3.6, n, { e: 1.7 }); B.lamp(x + (X ? 0 : f * 1.4), z + (X ? f * 1.4 : 0), n, 3, { y: 3, hide: 1, r: 9 }); }
     B.spot('obj', 12, 10.6, 0); B.spot('npc', 10.4, 10, -PI / 2); B.spot('in', 12, 21.6, 0); B.spot('room', 14, 12, 0);

@@ -29,7 +29,7 @@ const STUFF = {
 const World = (() => {
   const CS = .5, LS = 4, LN = C * LS; // nav cell size, light texels per metre
   let NX = 0, NZ = 0, N2 = 0, PN = 0, P2 = 0, LW = 0, tiers = false, hm = null, hmax = 0; // hm: terrain heights on a 1 m grid, or null for flat
-  const W = { solids: [], props: [], loose: [], debris: [], fallers: [], rigs: [], level: null, sky: null, land: null, zones: null, zone: null, gates: null, beyond: null, cells: new Map(), edges: new Map(), ver: 0, depth: 0, shifts: 0, cell: null, dirty: false };
+  const W = { inside: 40, solids: [], props: [], loose: [], debris: [], fallers: [], rigs: [], level: null, sky: null, land: null, zones: null, zone: null, gates: null, beyond: null, cells: new Map(), edges: new Map(), ver: 0, depth: 0, shifts: 0, cell: null, dirty: false };
   let ox = 0, oz = 0; // world position of the window's corner
   let cellUid = 0, pass = 0;
   let ZG = null; // several dreams side by side in one grid: which cell belongs to which (see rifts.js)
@@ -210,7 +210,7 @@ const World = (() => {
   function dropCell(c) { // forget an area and everything in it
     Phys.clear(c); for (const r of W.rigs) if (r.cell === c) { r.gone = 1; for (const s of r.solids || []) s.gone = 1; } W.rigs = W.rigs.filter(r => !r.gone); for (const s of c.rocks) s.gone = 1;
     for (const s of c.st.solids) s.gone = 1; for (const g of c.st.glass) g.gone = 1; for (const p of W.props) if (p.cell === c) { p.gone = 1; p.box.gone = 1; } W.solids = W.solids.filter(s => !s.gone); W.props = W.props.filter(p => p.cell !== c);
-    W.loose = W.loose.filter(l => !within(c, l.x, l.z)); W.debris = W.debris.filter(d => !within(c, d.p[0], d.p[2])); W.fallers = W.fallers.filter(f => !within(c, f.p[0], f.p[2])); GFX.free(c.chunk); W.cells.delete(key(c.I, c.J)); c.gone = 1; W.dirty = true; Game.clearCell(c);
+    W.loose = W.loose.filter(l => !within(c, l.x, l.z)); W.debris = W.debris.filter(d => !within(c, d.p[0], d.p[2])); W.fallers = W.fallers.filter(f => !within(c, f.p[0], f.p[2])); GFX.free(c.chunk); GFX.free(c.inner); W.cells.delete(key(c.I, c.J)); c.gone = 1; W.dirty = true; Game.clearCell(c);
   }
   const edgeKeys = c => [['x', c.I, c.J], ['x', c.I, c.J + 1], ['z', c.I, c.J], ['z', c.I + 1, c.J]], edgesOf = c => edgeKeys(c).map(k => W.edges.get(k.join())).filter(Boolean);
   const sides = e => e.ax === 'x' ? [W.cells.get(key(e.I, e.J - 1)), W.cells.get(key(e.I, e.J))] : [W.cells.get(key(e.I - 1, e.J)), W.cells.get(key(e.I, e.J))], bothReady = e => { const [a, b] = sides(e); return !!(a && b && !a.wait && !b.wait); };
@@ -622,10 +622,13 @@ const World = (() => {
         else { const b0 = l.b || 0, w = [.62, .56, .44], R = .30; P(SOLID, CYL, l.x, b0 + .03, l.z, .42, .06, .42, iron, im); GFX.limb(SOLID, [l.x, b0 + .04, l.z], [l.x, l.y - .12, l.z], .026, .018, iron, im); for (let i = 0; i < 4; i++) { const a = i * PI / 2 + .4; GFX.limb(NOCAST, [l.x, l.y - .12, l.z], [l.x + cos(a) * .12, l.y + .14, l.z + sin(a) * .12], .007, .007, iron, im); } P(NOCAST, CYL, l.x, l.y + .17, l.z, R * 1.5, .16, R * 1.5, w, { m: MAT.FABRIC, t: .5, e: l.dead ? 0 : .35 }); } l.was = 1; const c = l.dead ? [.06, .06, .06] : V.mul(V.norm(l.c), 1.5); if (l.look === 'bay') { GFX.put(NOCAST, CYL, xf(l.x, l.y + .18, l.z), [.7, .4, .7], [.1, .1, .1], { t: .35, m: MAT.METAL }); P(NOCAST, CYL, l.x, l.y - .03, l.z, .6, .04, .6, c, { e: l.dead ? 0 : 3, m: MAT.LAMP }); if (!l.dead) GFX.put(BLEND, CYL, xf(l.x, (l.y + (l.b || 0)) / 2, l.z), [4.6, l.y - (l.b || 0), 4.6], V.mul(V.norm(l.c), .9), { m: MAT.SOFT, a: .045, t: .13, add: .7 }); GFX.limb(NOCAST, [l.x, l.y + .3, l.z], [l.x, l.top || o.h, l.z], .015, .015, [.1, .1, .1]); } else if (l.look === 'bulb') { P(NOCAST, BALL, l.x, l.y, l.z, .16, .2, .16, c, { e: l.dead ? 0 : 3, m: MAT.LAMP }); P(NOCAST, CYL, l.x, l.y + .12, l.z, .12, .1, .12, [.1, .1, .1]); } else { const [w, d] = l.turn ? [.36, 1.35] : [1.35, .36]; P(NOCAST, BOX, l.x, l.y + .04, l.z, w, .05, d, c, { e: l.dead ? 0 : 2.4, m: MAT.LAMP }); P(NOCAST, BOX, l.x, l.y + .06, l.z, w + .1, .06, d + .1, [.2, .2, .2], { m: MAT.METAL }); } }
       for (const p of o.st.panels) drawPanel(p, [[0, 1, p.style || o.style]], SOLID);
       for (const s of o.rocks) if (s.look) s.look(); for (const r of W.rigs) if (r.cell === o && r.fixed) r.fixed();
-      for (const d of o.deco) if (d.rail ? !d.rail.gone : d.at ? d.at[0].hp[bidx(...d.at)] > 0 : d.face ? facade(o, d.a[2]) : !d.need || d.need[0].hp[d.need[1]] > 0) GFX.put(...d.a); for (const p of W.props) if (p.cell === o && p.state !== 1 && !p.body) drawProp(p);
+      for (const d of o.deco) if (d.rail ? !d.rail.gone : d.at ? d.at[0].hp[bidx(...d.at)] > 0 : d.face ? facade(o, d.a[2]) : !d.need || d.need[0].hp[d.need[1]] > 0) GFX.put(...d.a); for (const p of W.props) if (p.cell === o && p.state !== 1 && !p.body && !roofed(p)) drawProp(p);
     }
     o.chunk = GFX.seal(o.chunk);
+    if (!o.edge) { GFX.into(); let n = 0; for (const p of W.props) if (p.cell === o && p.state !== 1 && !p.body && roofed(p)) { drawProp(p); n++; } o.inner = GFX.seal(o.inner); o.inner.n = n; }
   }
+  // furniture indoors on an outdoor map is drawn only near the camera: rooms far away, three floors of them, cost a lot and show little through a window
+  const roofed = p => W.level && W.level.field ? (p.under === undefined ? (p.under = !!ray([p.x, p.y + 1.3, p.z], [0, 1, 0], 14, { any: 1 })) : p.under) : false;
   function drawProp(p) {
     const G = GFX.put, t = 0;
       const M = xfMul(propXf(p), xf(0, 0, 0, p.yaw)), w = p.lw, d = p.ld, { h, k } = p, rs = p.seed;
@@ -666,7 +669,8 @@ const World = (() => {
     // through a door only a wedge of the other side can be seen: door = its four corners over there
     let gate = null; if (door) { const D = door.map(p => V.norm([p[0] - m[9], 0, p[2] - m[11]])), mid = V.norm(D.reduce((a, b) => V.add(a, b), [0, 0, 0])); gate = { mid, a: Math.max(...D.map(d => Math.acos(clamp(V.dot(d, mid), -1, 1)))), c: [(door[0][0] + door[1][0]) / 2, (door[0][2] + door[1][2]) / 2] }; }
     const through = (x, z, R) => { if (!gate) return true; const dx = x - m[9], dz = z - m[11], l = hypot(dx, dz), k = hypot(x - gate.c[0], z - gate.c[1]); if (k < R) return true; if (l < R) return false; return Math.acos(clamp((dx * gate.mid[0] + dz * gate.mid[2]) / l, -1, 1)) < gate.a + Math.asin(min(1, R / l)) + .04; };
-    const give = (o, x, z) => { if (o.redraw || !o.chunk) redraw(o); if (!o.chunk.at) o.chunk.at = [x, z]; if (inView(x, z, 17, 6, cone) && through(x, z, 17)) show.push(o.chunk); if (inView(x, z, 21, 6, wcone) && through(x, z, 25)) wide.push(o.chunk); const d = hypot(x - m[9], z - m[11]); if (d < SR) cast.push(o.chunk); if (d < SR + 8) castW.push(o.chunk); };
+    const give = (o, x, z) => { if (o.redraw || !o.chunk) redraw(o); if (!o.chunk.at) o.chunk.at = [x, z]; if (inView(x, z, 17, 6, cone) && through(x, z, 17)) show.push(o.chunk); if (inView(x, z, 21, 6, wcone) && through(x, z, 25)) wide.push(o.chunk); const d = hypot(x - m[9], z - m[11]); if (d < SR) cast.push(o.chunk); if (d < SR + 8) castW.push(o.chunk);
+      const I = o.inner; if (I && I.n && d < W.inside) { if (!I.at) I.at = [x, z]; if (inView(x, z, 17, 6, cone) && through(x, z, 17)) show.push(I); if (inView(x, z, 21, 6, wcone)) wide.push(I); if (d < SR) cast.push(I); if (d < SR + 8) castW.push(I); } };
     for (const c of W.cells.values()) if (c.seen && (!zn || c.zone === zn)) give(c, c.x + C / 2, c.z + C / 2); for (const e of W.edges.values()) if (e.shown && (!zn || sides(e).some(c => c && c.zone === zn && (!c.field || !zn.L.field)))) give(e, e.x + (e.ax === 'x' ? C / 2 : 0), e.z + (e.ax === 'x' ? 0 : C / 2)); W.level = lv; const near = c => hypot(c.at[0] - m[9], c.at[1] - m[11]); show.wide = wide.sort((a, b) => near(a) - near(b)); cast.wide = castW; return { show, cast };
   }
   function draw(time, cam) {
