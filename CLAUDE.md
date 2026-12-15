@@ -12,6 +12,7 @@ Published:
 - Version 7 (Part Two, battles, space, perks), private: https://claude.ai/artifact/Pkvzu1np9fF94y9ioGduFu, slug `b84b4f6a-4838-4672-80f5-0ccd5ca6ad40`.
 - Version 8 (faster, limbo, climbing, own soldier voices), private: https://claude.ai/artifact/DDrW1NfKiCKFWQVEQCCV1p, slug `62f9183d-6b01-4b19-9c4e-df6a531ce927`.
 - Version 9 (stealth, dream arts, guard beats, offices, new side jobs), private: https://claude.ai/artifact/TG7jtJbrzAKj6Gqo2BNz8h, slug `d4a9ea3d-cdc3-4f2d-b2bb-7bb6830c3cca`.
+- Version 10 (underground maps, rooms over shops, duel), private: https://claude.ai/artifact/6ftSkanvsNPF29oeNP6EvW, slug `2deba8f8-ba0f-4296-8499-cf287806437b`.
 
 Publish only the files in the project root that the game loads (index.html, the scripts it names, and sculptor.js, which models.js starts
 as a background worker), never `tools/`, `docs/`, `shelf/`, `gift/` or `versions/`.
@@ -44,8 +45,9 @@ every change. Names for the title page go into `GIFT` at the top of menu.js.
 | voice.js | the soldiers' voices, made from nothing: a throat with five resonances, then a helmet radio (`Voice`). Only words in `WORDS` can be said |
 | climb.js | vaulting and mantling (`Climb`) |
 | stealth.js | the quiet way: guard posts, routes and talking pairs (`Beat`); suspicion, bodies found, takedowns from behind, carrying bodies (`Hush`); the dream arts Blink, Dark vision, Shadow walk, Shove, paid for with will (`Arts`); side jobs `listen` (eavesdrop for a safe's numbers), `ghost` (steal it before the keeper burns it), `bring` (kill, or knock out and carry) |
-| city.js | the rainy night city: streets, shops, flats, offices (three floors, all enterable), towers; `district()`, `crown()` |
+| city.js | the rainy night city: streets, shops (with rooms upstairs, `upstairs()`), flats, offices (three floors, all enterable), towers; `district()`, `crown()` |
 | rifts.js | doors that lead into a stranger's dream |
+| depths.js | what lies under seven missions (`DEEP`): a second map beside the main one (World.zones), reached by hatches with a fade between (`Depths`); the two-storey halls `cistern` (also pump hall and crypt, by `L.look`) and `station` |
 | heist.js | the story itself: `CAST`, `SCRIPT`, `MISSIONS`, `ENDINGS`, and the map screen |
 | battles.js | the maps of the Battles menu; `land()`, levels laid out with letters |
 | space.js | the space battle: two capital ships, interceptor, bomber, boarding the enemy ship (a second map in the same grid) |
@@ -54,6 +56,7 @@ every change. Names for the title page go into `GIFT` at the top of menu.js.
 | pad.js | Xbox controller: movement, aim help, vibration, moving through menus |
 | menu.js | title, side choice, mission replay, options |
 | game.js | Player, Game loop, input, HUD |
+| duel.js | two players on two computers: `Net` (WebRTC, linked by pasting two codes, no server of ours), `Duel` (same map from one seed, first to ten), `Rival` (the other player as a puppet soldier). Each computer decides the damage its own player takes; shots and grenades are sent and fired again |
 
 `shelf/` holds what the owner asked to set aside and may want back: clinic.js (the old story), escher.js (Magda's house), space.js (the old space battle; the new one is in the root).
 They are not loaded. Some hooks for them remain in game.js (`Player.B`, `L.own`) and do nothing.
@@ -72,6 +75,7 @@ They are not loaded. Some hooks for them remain in game.js (`Player.B`, `L.own`)
 - Speed on big maps: never loop over the whole navigation grid per frame or per enemy. `World.refresh` redoes only the blocks that changed (`gridCheck()` tests that),
   `World.flood` takes an `aim` so that it searches towards its goal, `World.askVis` works out what a squad can see a few rows per frame.
 - Draw with `GFX.put(layer, mesh, M, size, col, {m,a,e,add,t})`.
+- Drawing: only the map you are in (zones), only cells in front of the camera and within `far`; indoors only what the visibility flood reaches. On outdoor maps furniture under a roof is a separate chunk per cell (`c.inner`), drawn within `World.inside` (40 m). Most of a frame is pixel shading, not object count.
 - Nothing that stands still is drawn piece by piece: it is poured into one chunk per cell (`GFX.seal`), and its shadow is kept. Things that move go through `GFX.put` every frame; keep those few.
 - `Gait` (ai.js) says where a foot is while walking; a foot on the ground must not slide. `viewElbow` (guns.js) hangs the player's elbows from a shoulder.
 - New lines for soldiers (`LINES`): add missing words to `WORDS` in voice.js, or the browser's voice is used for that line.
@@ -92,6 +96,7 @@ They are not loaded. Some hooks for them remain in game.js (`Player.B`, `L.own`)
 - `go2([['mail','crew']])` (tools/go.js) runs bots without vehicles, `st()` shows how far they are; `later([...],reach)` checks that every side job can be walked to.
 - `see(p,yaw,pitch)`, `seeB(distance,yaw,height,pitch)` put the camera somewhere, `see0()` gives it back. The page is slow while the browser pane is hidden.
 - `flow(n)` (perf.js) only draws frames; to let the game run in a job use `for(let i=0;i<n;i++)Game.tick(1/60)` with `Game.mode='play'` (press() needs it).
+- Duel: `tools/duel.js` has `duelTest()`: two game pages in iframes, linked, one shoots the other until a kill and a respawn. Top-level `const`s are not on `window`: reach them with `frame.contentWindow.eval('Duel')`.
 - `bot(60,{fresh:1})` plays Endless (call `Story.hang();Game.story=0;Game.start('office')` first).
 - One call longer than about 45 s of real time fails. `mission()` switches saving off until the page is reloaded.
 
@@ -109,7 +114,7 @@ Bots cannot drive a walker (side job `walker`), blow up the tanks in `fuel`, eav
 - There is no remote: nothing is uploaded to GitHub. The commit identity is a local placeholder, so no private email is stored.
 
 ## Versions
-`versions/v1` to `v9` are snapshots of each published version (v5 and v6 = 2026-12-13, v7 and v8 = 2026-12-14, v9 = 2026-12-15). They are history: do not edit them, and leave
+`versions/v1` to `v10` are snapshots of each published version (v5 and v6 = 2026-12-13, v7 and v8 = 2026-12-14, v9 and v10 = 2026-12-15). They are history: do not edit them, and leave
 them out of searches. Add a new one whenever a version is published.
 
 ## Open points
@@ -120,6 +125,9 @@ them out of searches. Add a new one whenever a version is published.
 
 - Version 9 (stealth, arts, offices, new side jobs) was tested by bots and hand-written tests only: how hard it is to stay unseen, how fast guards notice (ai.js `sense`), and how much will the arts cost (`ARTS`) still want a human's judgement.
 - The flats' upper stairs and a few doorways next to street crates can still catch a soldier for a moment (`blocks()` lists them); soldiers find another way after a second.
+
+- Version 10 (underground maps, rooms over shops, duel): the duel was tested between two copies of the game in one browser only. Across the internet it needs both computers to reach each other: a public STUN server (Google's) helps, but some home routers will refuse without a relay (TURN) server, which we do not have. The claude.ai page may not allow the link; the gift file is the safer way to duel.
+- Slow time in a duel only slows your own side; enemies' AI does not exist in a duel.
 
 ## Ideas for directions
 - Bring back Magda's house from `shelf/` as an edited mission.

@@ -34,6 +34,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#050607;color:#e9ece8;
 #dmg::before{content:"";position:absolute;left:-60px;top:-170px;width:120px;height:26px;border-top:5px solid #ff4a2e;border-radius:50%}
 #subs{position:absolute;left:0;right:0;bottom:15%;text-align:center;font-size:19px;text-shadow:0 1px 3px #000,0 0 8px #000}
 #subs b{color:#ff9d3c;font-weight:400;margin-right:6px}
+#duelhud{position:absolute;left:0;right:0;top:14px;text-align:center;font-size:20px;letter-spacing:.04em;text-shadow:0 1px 3px #000}#duelhud b{font-size:26px;margin:0 .2em}#p-duel textarea{width:100%;box-sizing:border-box;background:#0c0e10;color:#cfd3d6;border:1px solid #333;font:12px monospace;padding:6px;margin:.3em 0}
 #tip{position:absolute;left:0;right:0;top:58%;text-align:center;font-size:17px;text-shadow:0 1px 3px #000}
 #msg{position:absolute;left:0;right:0;top:24%;text-align:center;font-size:36px;line-height:1.2;text-shadow:0 2px 12px #000;opacity:0;transition:opacity .4s}
 #msg small{display:block;font-size:17px;color:#c6ccc8;margin-top:6px}
@@ -76,7 +77,7 @@ input{accent-color:#ff5a26}input[type=checkbox]{width:18px;height:18px}
 <canvas id="c"></canvas>
 <div id="hud">
   <div id="cross"><i></i><i></i><i></i><i></i></div><div id="mark"></div><div id="dmg"></div><div id="ai"></div>
-  <div id="fps"></div><div id="msg"></div><div id="area"></div><div id="note"></div><div id="tip"></div><div id="depth"></div><div id="goal"></div><div id="way"></div><div id="lock"></div><div id="cone"></div><div id="locks"></div><div id="scope"></div><div id="war" hidden><div id="tix"><b id="tx0"></b><span id="flags"></span><b id="tx1"></b><small id="tname"></small></div><canvas id="mini" width="170" height="170"></canvas></div><div id="xp"></div><div id="warn">Guided rounds locking on. Slide or get behind cover</div><div id="subs"></div><div id="talk"></div>
+  <div id="fps"></div><div id="msg"></div><div id="area"></div><div id="note"></div><div id="tip"></div><div id="duelhud" hidden></div><div id="depth"></div><div id="goal"></div><div id="way"></div><div id="lock"></div><div id="cone"></div><div id="locks"></div><div id="scope"></div><div id="war" hidden><div id="tix"><b id="tx0"></b><span id="flags"></span><b id="tx1"></b><small id="tname"></small></div><canvas id="mini" width="170" height="170"></canvas></div><div id="xp"></div><div id="warn">Guided rounds locking on. Slide or get behind cover</div><div id="subs"></div><div id="talk"></div>
   <canvas id="sight"></canvas><div id="artfx"></div><div id="gem" hidden></div><div id="bars"><label><span id="hpl">Health</span><div class="bar"><i id="hp"></i></div></label><label>Slow time<div class="bar"><i id="mt"></i></div></label><label id="willb" hidden>Will<div class="bar will"><i id="wl"></i></div></label><div id="arts" hidden></div><label hidden>Threads <b id="thr"></b></label></div>
   <div id="gun"><div id="ammo">15</div><div><div id="res"></div><div id="nades"></div><div id="gear"></div></div></div>
 </div>
@@ -87,7 +88,7 @@ input{accent-color:#ff5a26}input[type=checkbox]{width:18px;height:18px}
   <section class="page" id="p-main">
     <h1>Dead Angle</h1>
     <p id="lead">Four dreams, one inside the other, and a war on the far side of the doors.</p><p id="where"></p><p id="gift"></p>
-    <div class="col"><button id="cont" autofocus hidden>Continue</button><button id="go" autofocus>Play</button><button id="mapb" class="ghost" hidden>Map and side jobs</button><button id="mis" class="ghost" data-go="missions" hidden>Missions</button><button id="btl" class="ghost" data-go="battles">Battles</button><button id="endless" class="ghost">Endless</button><button class="ghost" data-go="perks">Perks</button><button class="ghost" data-go="opts">Options</button><button class="ghost" data-go="ctl">Controls</button><button id="full" class="ghost">Fullscreen</button><button id="quit" class="ghost" hidden>Main menu</button></div>
+    <div class="col"><button id="cont" autofocus hidden>Continue</button><button id="go" autofocus>Play</button><button id="mapb" class="ghost" hidden>Map and side jobs</button><button id="mis" class="ghost" data-go="missions" hidden>Missions</button><button id="btl" class="ghost" data-go="battles">Battles</button><button id="endless" class="ghost">Endless</button><button class="ghost" data-go="duel">Duel</button><button class="ghost" data-go="perks">Perks</button><button class="ghost" data-go="opts">Options</button><button class="ghost" data-go="ctl">Controls</button><button id="full" class="ghost">Fullscreen</button><button id="quit" class="ghost" hidden>Main menu</button></div>
   </section>
   <section class="page" id="p-role" hidden>
     <h2>Whose side are you on?</h2>
@@ -97,6 +98,11 @@ input{accent-color:#ff5a26}input[type=checkbox]{width:18px;height:18px}
   </section>
   <section class="page" id="p-missions" hidden><h2>Missions</h2><p id="misrole"></p><div class="col" id="mislist"></div><div class="col"><button class="ghost" data-go="main" data-back>Back</button></div></section>
   <section class="page" id="p-battles" hidden><h2>Battles</h2><p>Two armies, a handful of flags and a lot of vehicles. Hold more flags than they do, and their reinforcements run out first.</p><div class="set"><label>Size <select id="bsize"><option value="0">Small</option><option value="1">Normal</option><option value="2">Large</option></select></label></div><div class="col" id="btlist"></div><div class="col"><button class="ghost" data-go="main" data-back>Back</button></div></section>
+  <section class="page" id="p-duel" hidden><h2>Duel</h2><p>Two players, one on each computer, first to ten. One of you hosts and gets a code; the other pastes it and gets an answer to send back. Any chat will carry them.</p>
+    <div class="set"><label>Map <select id="dmap" data-nav><option value="city">Night city</option><option value="desert">Desert ruins</option><option value="snow">Snowfield</option></select></label></div>
+    <div class="col"><button id="dhost">Host a duel</button><button id="djoin" class="ghost">Join a duel</button></div>
+    <div id="dbox" hidden><p id="dsay"></p><textarea id="dout" readonly rows="4"></textarea><div class="col"><button id="dcopy" class="ghost">Copy</button></div><p id="dsay2"></p><textarea id="din" rows="4" placeholder="Paste here"></textarea><div class="col"><button id="dgo">Connect</button></div></div>
+    <div class="col"><button class="ghost" data-go="main" data-back>Back</button></div></section>
   <section class="page" id="p-perks" hidden><h2>Perks</h2><p id="pkpts"></p><div id="pklist"></div><div class="col"><button class="ghost" id="pkreset">Take all points back</button><button class="ghost" data-go="main" data-back>Back</button></div></section>
   <section class="page" id="p-opts" hidden><h2>Options</h2>
     <div class="set"><label>Difficulty <select id="diff"><option value="0">Relaxed</option><option value="1">Standard</option><option value="2">Brutal</option></select></label><label>Text size <select id="big"><option value="-1">Larger with a controller</option><option value="0">Normal</option><option value="1">Larger</option></select></label>
@@ -1771,7 +1777,7 @@ const STUFF = {
 const World = (() => {
   const CS = .5, LS = 4, LN = C * LS; // nav cell size, light texels per metre
   let NX = 0, NZ = 0, N2 = 0, PN = 0, P2 = 0, LW = 0, tiers = false, hm = null, hmax = 0; // hm: terrain heights on a 1 m grid, or null for flat
-  const W = { solids: [], props: [], loose: [], debris: [], fallers: [], rigs: [], level: null, sky: null, land: null, zones: null, zone: null, gates: null, beyond: null, cells: new Map(), edges: new Map(), ver: 0, depth: 0, shifts: 0, cell: null, dirty: false };
+  const W = { inside: 40, solids: [], props: [], loose: [], debris: [], fallers: [], rigs: [], level: null, sky: null, land: null, zones: null, zone: null, gates: null, beyond: null, cells: new Map(), edges: new Map(), ver: 0, depth: 0, shifts: 0, cell: null, dirty: false };
   let ox = 0, oz = 0; // world position of the window's corner
   let cellUid = 0, pass = 0;
   let ZG = null; // several dreams side by side in one grid: which cell belongs to which (see rifts.js)
@@ -1952,7 +1958,7 @@ const World = (() => {
   function dropCell(c) { // forget an area and everything in it
     Phys.clear(c); for (const r of W.rigs) if (r.cell === c) { r.gone = 1; for (const s of r.solids || []) s.gone = 1; } W.rigs = W.rigs.filter(r => !r.gone); for (const s of c.rocks) s.gone = 1;
     for (const s of c.st.solids) s.gone = 1; for (const g of c.st.glass) g.gone = 1; for (const p of W.props) if (p.cell === c) { p.gone = 1; p.box.gone = 1; } W.solids = W.solids.filter(s => !s.gone); W.props = W.props.filter(p => p.cell !== c);
-    W.loose = W.loose.filter(l => !within(c, l.x, l.z)); W.debris = W.debris.filter(d => !within(c, d.p[0], d.p[2])); W.fallers = W.fallers.filter(f => !within(c, f.p[0], f.p[2])); GFX.free(c.chunk); W.cells.delete(key(c.I, c.J)); c.gone = 1; W.dirty = true; Game.clearCell(c);
+    W.loose = W.loose.filter(l => !within(c, l.x, l.z)); W.debris = W.debris.filter(d => !within(c, d.p[0], d.p[2])); W.fallers = W.fallers.filter(f => !within(c, f.p[0], f.p[2])); GFX.free(c.chunk); GFX.free(c.inner); W.cells.delete(key(c.I, c.J)); c.gone = 1; W.dirty = true; Game.clearCell(c);
   }
   const edgeKeys = c => [['x', c.I, c.J], ['x', c.I, c.J + 1], ['z', c.I, c.J], ['z', c.I + 1, c.J]], edgesOf = c => edgeKeys(c).map(k => W.edges.get(k.join())).filter(Boolean);
   const sides = e => e.ax === 'x' ? [W.cells.get(key(e.I, e.J - 1)), W.cells.get(key(e.I, e.J))] : [W.cells.get(key(e.I - 1, e.J)), W.cells.get(key(e.I, e.J))], bothReady = e => { const [a, b] = sides(e); return !!(a && b && !a.wait && !b.wait); };
@@ -2364,10 +2370,13 @@ const World = (() => {
         else { const b0 = l.b || 0, w = [.62, .56, .44], R = .30; P(SOLID, CYL, l.x, b0 + .03, l.z, .42, .06, .42, iron, im); GFX.limb(SOLID, [l.x, b0 + .04, l.z], [l.x, l.y - .12, l.z], .026, .018, iron, im); for (let i = 0; i < 4; i++) { const a = i * PI / 2 + .4; GFX.limb(NOCAST, [l.x, l.y - .12, l.z], [l.x + cos(a) * .12, l.y + .14, l.z + sin(a) * .12], .007, .007, iron, im); } P(NOCAST, CYL, l.x, l.y + .17, l.z, R * 1.5, .16, R * 1.5, w, { m: MAT.FABRIC, t: .5, e: l.dead ? 0 : .35 }); } l.was = 1; const c = l.dead ? [.06, .06, .06] : V.mul(V.norm(l.c), 1.5); if (l.look === 'bay') { GFX.put(NOCAST, CYL, xf(l.x, l.y + .18, l.z), [.7, .4, .7], [.1, .1, .1], { t: .35, m: MAT.METAL }); P(NOCAST, CYL, l.x, l.y - .03, l.z, .6, .04, .6, c, { e: l.dead ? 0 : 3, m: MAT.LAMP }); if (!l.dead) GFX.put(BLEND, CYL, xf(l.x, (l.y + (l.b || 0)) / 2, l.z), [4.6, l.y - (l.b || 0), 4.6], V.mul(V.norm(l.c), .9), { m: MAT.SOFT, a: .045, t: .13, add: .7 }); GFX.limb(NOCAST, [l.x, l.y + .3, l.z], [l.x, l.top || o.h, l.z], .015, .015, [.1, .1, .1]); } else if (l.look === 'bulb') { P(NOCAST, BALL, l.x, l.y, l.z, .16, .2, .16, c, { e: l.dead ? 0 : 3, m: MAT.LAMP }); P(NOCAST, CYL, l.x, l.y + .12, l.z, .12, .1, .12, [.1, .1, .1]); } else { const [w, d] = l.turn ? [.36, 1.35] : [1.35, .36]; P(NOCAST, BOX, l.x, l.y + .04, l.z, w, .05, d, c, { e: l.dead ? 0 : 2.4, m: MAT.LAMP }); P(NOCAST, BOX, l.x, l.y + .06, l.z, w + .1, .06, d + .1, [.2, .2, .2], { m: MAT.METAL }); } }
       for (const p of o.st.panels) drawPanel(p, [[0, 1, p.style || o.style]], SOLID);
       for (const s of o.rocks) if (s.look) s.look(); for (const r of W.rigs) if (r.cell === o && r.fixed) r.fixed();
-      for (const d of o.deco) if (d.rail ? !d.rail.gone : d.at ? d.at[0].hp[bidx(...d.at)] > 0 : d.face ? facade(o, d.a[2]) : !d.need || d.need[0].hp[d.need[1]] > 0) GFX.put(...d.a); for (const p of W.props) if (p.cell === o && p.state !== 1 && !p.body) drawProp(p);
+      for (const d of o.deco) if (d.rail ? !d.rail.gone : d.at ? d.at[0].hp[bidx(...d.at)] > 0 : d.face ? facade(o, d.a[2]) : !d.need || d.need[0].hp[d.need[1]] > 0) GFX.put(...d.a); for (const p of W.props) if (p.cell === o && p.state !== 1 && !p.body && !roofed(p)) drawProp(p);
     }
     o.chunk = GFX.seal(o.chunk);
+    if (!o.edge) { GFX.into(); let n = 0; for (const p of W.props) if (p.cell === o && p.state !== 1 && !p.body && roofed(p)) { drawProp(p); n++; } o.inner = GFX.seal(o.inner); o.inner.n = n; }
   }
+  // furniture indoors on an outdoor map is drawn only near the camera: rooms far away, three floors of them, cost a lot and show little through a window
+  const roofed = p => W.level && W.level.field ? (p.under === undefined ? (p.under = !!ray([p.x, p.y + 1.3, p.z], [0, 1, 0], 14, { any: 1 })) : p.under) : false;
   function drawProp(p) {
     const G = GFX.put, t = 0;
       const M = xfMul(propXf(p), xf(0, 0, 0, p.yaw)), w = p.lw, d = p.ld, { h, k } = p, rs = p.seed;
@@ -2408,7 +2417,8 @@ const World = (() => {
     // through a door only a wedge of the other side can be seen: door = its four corners over there
     let gate = null; if (door) { const D = door.map(p => V.norm([p[0] - m[9], 0, p[2] - m[11]])), mid = V.norm(D.reduce((a, b) => V.add(a, b), [0, 0, 0])); gate = { mid, a: Math.max(...D.map(d => Math.acos(clamp(V.dot(d, mid), -1, 1)))), c: [(door[0][0] + door[1][0]) / 2, (door[0][2] + door[1][2]) / 2] }; }
     const through = (x, z, R) => { if (!gate) return true; const dx = x - m[9], dz = z - m[11], l = hypot(dx, dz), k = hypot(x - gate.c[0], z - gate.c[1]); if (k < R) return true; if (l < R) return false; return Math.acos(clamp((dx * gate.mid[0] + dz * gate.mid[2]) / l, -1, 1)) < gate.a + Math.asin(min(1, R / l)) + .04; };
-    const give = (o, x, z) => { if (o.redraw || !o.chunk) redraw(o); if (!o.chunk.at) o.chunk.at = [x, z]; if (inView(x, z, 17, 6, cone) && through(x, z, 17)) show.push(o.chunk); if (inView(x, z, 21, 6, wcone) && through(x, z, 25)) wide.push(o.chunk); const d = hypot(x - m[9], z - m[11]); if (d < SR) cast.push(o.chunk); if (d < SR + 8) castW.push(o.chunk); };
+    const give = (o, x, z) => { if (o.redraw || !o.chunk) redraw(o); if (!o.chunk.at) o.chunk.at = [x, z]; if (inView(x, z, 17, 6, cone) && through(x, z, 17)) show.push(o.chunk); if (inView(x, z, 21, 6, wcone) && through(x, z, 25)) wide.push(o.chunk); const d = hypot(x - m[9], z - m[11]); if (d < SR) cast.push(o.chunk); if (d < SR + 8) castW.push(o.chunk);
+      const I = o.inner; if (I && I.n && d < W.inside) { if (!I.at) I.at = [x, z]; if (inView(x, z, 17, 6, cone) && through(x, z, 17)) show.push(I); if (inView(x, z, 21, 6, wcone)) wide.push(I); if (d < SR) cast.push(I); if (d < SR + 8) castW.push(I); } };
     for (const c of W.cells.values()) if (c.seen && (!zn || c.zone === zn)) give(c, c.x + C / 2, c.z + C / 2); for (const e of W.edges.values()) if (e.shown && (!zn || sides(e).some(c => c && c.zone === zn && (!c.field || !zn.L.field)))) give(e, e.x + (e.ax === 'x' ? C / 2 : 0), e.z + (e.ax === 'x' ? 0 : C / 2)); W.level = lv; const near = c => hypot(c.at[0] - m[9], c.at[1] - m[11]); show.wide = wide.sort((a, b) => near(a) - near(b)); cast.wide = castW; return { show, cast };
   }
   function draw(time, cam) {
@@ -4083,10 +4093,10 @@ const Story = {
   pack() { const P = Player; return JSON.parse(JSON.stringify({ slots: P.slots.map(s => s && s.res === Infinity ? { ...s, res: 9999 } : s), cur: P.cur, nades: max(2, P.nades), c4: max(3, P.c4), kits: max(1, P.kits), gear: P.gear })); },
   layer() {
     Limbo.kit = JSON.parse(JSON.stringify(this.kit)); Limbo.fresh();
-    const y = this.M, L0 = y.make(this), L = Rifts.join(L0, (y.rifts ? y.rifts(this) : []).map(k => Rifts.pocket(k))), st = y.stages && y.stages[this.stage]; Object.assign(this, { steps: [], si: 0, rides: [], jobs: [], door: null, collapse: 0, over: 0, relic: null, skipRide: 0, radioQ: [], cp: null, track: null, quakeT: 40, case_: null, clock: 0, going: 0 }); $('subs').textContent = ''; Game.story = 1; this.mood(L);
+    const y = this.M, L0 = y.make(this), L = Rifts.join(L0, (y.rifts ? y.rifts(this) : []).map(k => Rifts.pocket(k)).concat(Depths.pocket(y))), st = y.stages && y.stages[this.stage]; Object.assign(this, { steps: [], si: 0, rides: [], jobs: [], door: null, collapse: 0, over: 0, relic: null, skipRide: 0, radioQ: [], cp: null, track: null, quakeT: 40, case_: null, clock: 0, going: 0 }); $('subs').textContent = ''; Game.story = 1; this.mood(L);
     L.title = this.t((st || y).title); L.sub = this.t((st || y).sub); L.hold = this.quick ? 0 : this.stage ? 1.8 : 4.2; L.ready = () => {
       const c = L.home = World.cellAt(L.start[0] * C + 12, L.start[1] * C + 12), q = some(c, 'in')[0], a = q ? ground(q.p) : freeAt(c, 0), P = Player; P.reset(a[0], a[2], 0); P.p[1] = World.cy(World.ci(a[0], a[2], a[1] + .2)); this.equip(this.kit); if (L.hall) crown(L, this.M.crown || {}); const h = L.hall ? [(L.hall.I + L.hall.w / 2) * C, 0, (L.hall.J + L.hall.h / 2) * C] : [L0.n * C / 2, 0, L0.n * C / 2]; P.yaw = atan2(-(h[0] - P.p[0]), -(h[2] - P.p[2]));
-      y.plan(this, L); Rifts.build(this, L); if (y.jobs) for (const j of y.jobs(this, L)) if (j) { const R = y.rewards[j.id]; this.jobs.push(Object.assign(j, { name: this.t(R.name), had: this.save.jobs[j.id], gives: R.up })); } if (!y.stages && !L.own && !y.war) this.garrison(L); this.mark(); this.start();
+      y.plan(this, L); Rifts.build(this, L); Depths.build(this); if (y.jobs) for (const j of y.jobs(this, L)) if (j) { const R = y.rewards[j.id]; this.jobs.push(Object.assign(j, { name: this.t(R.name), had: this.save.jobs[j.id], gives: R.up })); } if (!y.stages && !L.own && !y.war) this.garrison(L); this.mark(); this.start();
     }; Game.enter(L);
   },
   garrison(L) { // who is in the way, and what they left lying about
@@ -4369,7 +4379,7 @@ const Hush = {
   // who could be taken down from where I stand: close, in front of me, facing away and not looking at me
   target() {
     const P = Player; if (!P.p || P.dead || P.veh || P.mech || P.calm || P.carry || P.climb || this.busy || Limbo.on || Game.talk || War.on) return null; const f = dirOf(P.yaw); let b = null, bd = 1.8;
-    for (const e of Game.foes()) { if (!e.J || e.mech || e.air || e.arm || e.vault || e.fall) continue; const dx = e.p[0] - P.p[0], dz = e.p[2] - P.p[2], d = hypot(dx, dz); if (d > bd || abs(e.p[1] - P.p[1]) > .9 || (dx * f[0] + dz * f[2]) / (d || 1) < .45) continue; const off = abs(angDiff(atan2(dx, dz), e.yaw)); if (!(e.stun > 0) && (e.sees || off < 1.85)) continue; b = e; bd = d; }
+    for (const e of Game.foes()) { if (!e.J || e.mech || e.air || e.arm || e.vault || e.fall || e.rival) continue; const dx = e.p[0] - P.p[0], dz = e.p[2] - P.p[2], d = hypot(dx, dz); if (d > bd || abs(e.p[1] - P.p[1]) > .9 || (dx * f[0] + dz * f[2]) / (d || 1) < .45) continue; const off = abs(angDiff(atan2(dx, dz), e.yaw)); if (!(e.stun > 0) && (e.sees || off < 1.85)) continue; b = e; bd = d; }
     return b;
   },
   body() { const P = Player; if (!P.p || P.dead || P.veh || P.mech || P.carry || P.climb || this.busy || Limbo.on || War.on) return null; let b = null, bd = 1.6; for (const c of Game.corpses) { if (c.air || c.mech || c.arm || !c.R) continue; const d = hypot(c.p[0] - P.p[0], c.p[2] - P.p[2]); if (d < bd && abs(c.p[1] - P.p[1]) < 1.2) { bd = d; b = c; } } return b; },
@@ -4562,6 +4572,16 @@ const roomy = (B, x0, z0, x1, z1) => B.keep(x0, z0, x1, z1);
   };
 }
 
+// the rooms over a shop: up a stair by the side wall, a kitchen, a bedroom and a room full of stock
+function upstairs(B, s) {
+  const wp = { style: { mat: MAT.PAPER, col: pick([[.26, .22, .18], [.20, .23, .24], [.27, .20, .20]]) } };
+  B.stairs(5, 16, 5, 10, 2, { style: WALLS.conc([.22, .21, .20]) }); B.deck(1, [[5, 10, 7, 16]], { q: [4, 4, 20, 20], floor: { mat: MAT.PARQ, col: [.22, .15, .10] }, bot: { mat: MAT.PAINT, col: [.30, .29, .28] } });
+  B.up(1); const w = { ...s, h: ST - .25 }; B.wall(6, 4.2, 18, 4.2, { ...w, ops: [[7, 9.5, 'win'], [14.5, 17, 'win']] }); B.wall(6, 19.8, 18, 19.8, { ...w, ops: [[7, 9.5, 'win'], [14.5, 17, 'win']] }); B.wall(4.2, 6, 4.2, 18, { ...w, ops: [[11, 13, 'win']] }); B.wall(19.8, 6, 19.8, 18, { ...w, ops: [[7, 9.5, 'win'], [14.5, 17, 'win']] });
+  B.wall(12, 4.4, 12, 19.6, { ...wp, ops: [[7, 8.5, 'door'], [15, 16.5, 'door']] }); B.wall(12, 12, 19.6, 12, { ...wp, ops: [[15, 16.5, 'door']] }); B.rail(7, 10, 7, 16); B.rail(5, 16, 7, 16);
+  furnish(B, 12.2, 4.4, 19.6, 11.8, 'break'); B.prop('bed', 17.4, 16, 2.1, .6, 1.5); B.prop('wardrobe', 13, 18.6, 1.3, 2.2, .55); B.prop('couch', 14.2, 13.4, 2, .8, .85);
+  for (const z of [6, 18]) B.prop(rnd() < .5 ? 'shelf' : 'crate', 9, z, rnd() < .5 ? 2 : 1, rnd() < .5 ? 2.1 : 1, rnd() < .5 ? .5 : 1); B.prop('crate', 10.6, 12, 1, 2, 1); B.prop('table', 8.6, 13.4, 1.4, .76, 1);
+  B.lamps([[8.5, 8], [8.5, 16], [16, 8], [16, 16]], [1, .80, .56], 3, { look: 'bulb', y: 3.1, dead: .2 }); B.spot('upper', 9, 7, 0); B.up(0);
+}
 Object.assign(AREAS, {
   // ---- closed blocks ----
   highrise(B) {
@@ -4576,8 +4596,9 @@ Object.assign(AREAS, {
   // ---- blocks you can walk into ----
   shop(B) { // the ground floor of a tower block; four concrete cores hold up everything above
     const { c } = B, kind = pick(['bar', 'noodles', 'pawn', 'arcade']); field(B, { bar: 'The Blue Hour', noodles: 'Noodles, all night', pawn: 'Pawn and loan', arcade: 'Arcade' }[kind]); c.shop = kind; City.street(B); const col = pick(FRONTS), q = B.rect(4, 4, 20, 20), st = WALLS.plaster(pick([[.20, .12, .10], [.12, .16, .18], [.22, .20, .16]])), s = { style: st, stuff: 'brick' };
-    City.mass(c, ...q, 3.45, rnd(24, 44), { col }); for (const [x, z] of [[4, 4], [18, 4], [4, 18], [18, 18]]) { const r = B.rect(x, z, x + 2, z + 2); B.bar(x, z, x + 2, z + 2); const k = { x0: r[0], z0: r[1], x1: r[2], z1: r[3], y0: -2, y1: 3.45 }; k.look = () => GFX.put(SOLID, BOX, xf((r[0] + r[2]) / 2, 1.7, (r[1] + r[3]) / 2), [2, 3.5, 2], V.mul(col, 1.4), { m: MAT.CONC }); c.rocks.push(k); }
-    B.deco(SOLID, BOX, 12, .016, 12, 16, .03, 16, kind === 'bar' ? [.16, .09, .05] : [.20, .19, .18], { m: kind === 'bar' ? MAT.PARQ : MAT.TILE }); const h = { ...s, h: 3.4 }; B.wall(6, 4.2, 18, 4.2, { ...h, ops: [[7, 10, 'win'], [11.2, 12.8, 'door'], [14, 17, 'win']] }); B.wall(6, 19.8, 18, 19.8, { ...h, ops: [[7, 10, 'win'], [11.2, 12.8, 'door'], [14, 17, 'win']] }); B.wall(4.2, 6, 4.2, 18, { ...h, ops: [[8, 11, 'win']] }); B.wall(19.8, 6, 19.8, 18, { ...h, ops: [[12, 13.5, 'door'], [14.5, 17, 'win']] });
+    const top = 2 * ST - .05; City.mass(c, ...q, top, rnd(24, 44), { col }); for (const [x, z] of [[4, 4], [18, 4], [4, 18], [18, 18]]) { const r = B.rect(x, z, x + 2, z + 2); B.bar(x, z, x + 2, z + 2); B.up(1).bar(x, z, x + 2, z + 2); B.up(0); const k = { x0: r[0], z0: r[1], x1: r[2], z1: r[3], y0: -2, y1: top }; k.look = () => GFX.put(SOLID, BOX, xf((r[0] + r[2]) / 2, top / 2, (r[1] + r[3]) / 2), [2, top, 2], V.mul(col, 1.4), { m: MAT.CONC }); c.rocks.push(k); }
+    upstairs(B, s); // somebody lives over the shop
+    B.deco(SOLID, BOX, 12, .016, 12, 16, .03, 16, kind === 'bar' ? [.16, .09, .05] : [.20, .19, .18], { m: kind === 'bar' ? MAT.PARQ : MAT.TILE }); const h = { ...s, h: 3.4 }; B.wall(6, 4.2, 18, 4.2, { ...h, ops: [[7, 10, 'win'], [11, 13, 'door'], [14, 17, 'win']] }); B.wall(6, 19.8, 18, 19.8, { ...h, ops: [[7, 10, 'win'], [11, 13, 'door'], [14, 17, 'win']] }); B.wall(4.2, 6, 4.2, 18, { ...h, ops: [[8, 11, 'win']] }); B.wall(19.8, 6, 19.8, 18, { ...h, ops: [[12, 14, 'door'], [15, 17, 'win']] });
     const n = pick(NEON); if (kind === 'bar') { B.prop('counter', 8, 10, .8, 1.05, 6); B.prop('books', 5.2, 10, .5, 2.3, 4.6); for (const [x, z] of [[13, 8], [16.4, 9], [13, 15], [16.6, 15.4]]) B.prop('table', x, z, 1.4, .76, 1); B.prop('piano', 10, 16.6, 1.6, 1.25, .8); } else if (kind === 'noodles') { B.prop('counter', 12, 8.4, 6, 1.05, .8); B.prop('rack', 12, 6, 2.4, 2.1, .9); for (const [x, z] of [[8, 13], [12, 13], [16, 13], [10, 17], [15, 17]]) B.prop('table', x, z, 1.8, .76, 1); } else if (kind === 'pawn') { for (const z of [8, 12, 16]) { B.prop('shelf', 8, z, .5, 2.1, 2); B.prop('shelf', 11, z, .5, 2.1, 2); } B.prop('counter', 15.4, 10, .8, 1.05, 5); B.prop('cabinet', 17.6, 8, .6, 1.9, .9); } else for (const z of [7.6, 11.4, 15.6]) for (const x of [7, 10, 14.4]) B.prop('vending', x, z, .75, 1.9, 1);
     B.lamps([[8, 8], [16, 8], [8, 16], [16, 16]], kind === 'arcade' ? n : [1, .70, .42], 3, { y: 2.9, look: 'bulb', r: 9 }); for (const [x, z, X, f] of [[12, 4, 1, -1], [12, 20, 1, 1], [20, 12.7, 0, 1]]) { B.deco(SOLID, BOX, x + (X ? 0 : f * .5), 2.95, z + (X ? f * .5 : 0), X ? 5 : 1, .1, X ? 1 : 5, V.mul(n, .22), { m: MAT.CLOTH }); B.deco(NOCAST, BOX, x + (X ? 0 : f * .2), 3.3, z + (X ? f * .2 : 0), X ? 3.6 : .1, .4, X ? .1 : 3.6, n, { e: 1.7 }); B.lamp(x + (X ? 0 : f * 1.4), z + (X ? f * 1.4 : 0), n, 3, { y: 3, hide: 1, r: 9 }); }
     B.spot('obj', 12, 10.6, 0); B.spot('npc', 10.4, 10, -PI / 2); B.spot('in', 12, 21.6, 0); B.spot('room', 14, 12, 0);
@@ -4685,7 +4706,7 @@ const Rifts = {
   },
   end(z, s) { const M = xf(...s.p, s.yaw); return { z, c: s.c, p: s.p, yaw: s.yaw, M, X: M.slice(0, 3), Z: M.slice(6, 9), wall: s.wall }; },
   build(S, L) {
-    this.ends = []; this.list = []; this.told = {}; this.near0 = 0; if (!World.zones || L.own) return; World.beyond = P => { const E = this.facing(P); return E && { zone: E.f.z, cell: E.f.c }; }; World.home0 = L.home; const Z = World.zones, used = [center(L.home), ...(S.door ? [S.door.p] : [])];
+    this.ends = []; this.list = []; this.told = {}; this.near0 = 0; if (!World.zones || L.own) return; World.beyond = P => { const E = this.facing(P); return E && { zone: E.f.z, cell: E.f.c }; }; World.home0 = L.home; const Z = World.zones.filter(z => !z.L.deep), used = [center(L.home), ...(S.door ? [S.door.p] : [])];
     const chain = Z.map((z, i) => [z, Z[i + 1]]).filter(q => q[1]); if (Z.length > 2) chain.push([Z[Z.length - 1], Z[0]]);
     for (const [a, b] of chain) { const s = this.spot(a, used), t = s && this.spot(b, used); if (!t) continue; used.push(center(s.c), t.p); this.hang(this.end(a, s), this.end(b, t)); }
     for (const z of Z.slice(1)) this.furnish(S, z);
@@ -4730,9 +4751,9 @@ const Rifts = {
   noise(p, r, loud) { for (const E of this.ends) if (E.r.k > .5) { const d = V.dist(p, E.p); if (d < r * .8) for (const s of Game.squads) s.hear(E.f.p, r - d, loud); } },
   // The way to somewhere in another dream: the next door that leads there
   route(q) {
-    const Z = World.zones; if (!Z) return q; const t = World.zoneAt(q.p[0], q.p[2]), z = World.zone; if (!t || t === z) return q; const seen = new Set([z]), todo = this.ends.filter(E => E.z === z).map(E => [E, E]); while (todo.length) { const [E, first] = todo.shift(), n = E.f.z; if (n === t) return { p: V.add(first.p, [0, 2.75, 0]), n: `${q.n}, through the door` }; if (seen.has(n)) continue; seen.add(n); for (const G of this.ends) if (G.z === n) todo.push([G, first]); } return q;
+    const Z = World.zones; if (!Z) return q; const t = World.zoneAt(q.p[0], q.p[2]), z = World.zone; if (!t || t === z) return q; if (z.L.deep || t.L.deep) return Depths.route(q, t); const seen = new Set([z]), todo = this.ends.filter(E => E.z === z).map(E => [E, E]); while (todo.length) { const [E, first] = todo.shift(), n = E.f.z; if (n === t) return { p: V.add(first.p, [0, 2.75, 0]), n: `${q.n}, through the door` }; if (seen.has(n)) continue; seen.add(n); for (const G of this.ends) if (G.z === n) todo.push([G, first]); } return q;
   },
-  marks() { const P = Player; return this.ends.filter(E => E.z === World.zone && !this.told[E.f.z.L.kind || 'main'] && V.dist(E.p, P.p) < 45).slice(0, 1).map(E => ({ p: V.add(E.p, [0, 2.75, 0]), n: 'A door that should not be here' })); },
+  marks() { const P = Player; return Depths.marks().concat(this.ends.filter(E => E.z === World.zone && !this.told[E.f.z.L.kind || 'main'] && V.dist(E.p, P.p) < 45).slice(0, 1).map(E => ({ p: V.add(E.p, [0, 2.75, 0]), n: 'A door that should not be here' }))); },
   // ---------- what is over there ----------
   furnish(S, z) {
     const c = (z.L.field ? World.cellAt(z.x0 + 36, z.z0 + 36) : this.cells(z)[0]), k = z.L.kind, cs = this.cells(z).filter(q => !z.L.field || q === c || z.L.flat(q.I - z.I, q.J - z.J)), put = (kind, q, o) => { const a = Game.free(q, 200, 0); if (a) Game.putItem(kind, [a[0], a[2] + .05, a[1]], o || {}); }, who = { desert: 'pilot', snow: 'keeper', garden: 'gardener', hotel: 'porter', office: 'porter' }[k], d = this.ends.find(E => E.z === z);
@@ -4748,6 +4769,107 @@ const Rifts = {
       const g = w.field ? V.mul(w.sky.sun2, 2.2 * r.k) : [1.8 * r.k, 1.4 * r.k, .9 * r.k]; glow(V.add(xfPt(E.M, [0, 1.5, .9]), [0, 0, 0]), g, 5.5);
     }
   },
+};
+
+</script>
+<script id="s-depths">
+'use strict';
+/* depths.js — what lies under a level. Most outdoor missions have a second map below them: an old cistern under the desert, a closed
+   station under the city, a pump hall under the snow. It sits beside the main map in the same grid (World.zones, as the odd doors do),
+   so only the map you are in is drawn, and a hatch with a moment of black between leads from one to the other.
+   Two hatches go down to two ladders: one way in, another way out somewhere else. */
+
+// ---------- places below ----------
+// A hall two storeys high: a floor with water or rails below, galleries round the walls above, two stairs between
+function hall(B, o) {
+  const { c } = B, two = 2 * ST; Object.assign(c, { name: o.name, h: two, two: 1, tiers: 2, style: o.wall, floor: o.floor, ceil: o.ceil, fog: o.fog, flick: o.flick || .2 });
+  B.deck(1, [[4, 4, 20, 20]], { floor: o.gal, bot: o.ceil, stuff: o.stuff || 'slab' });
+  B.stairs(10, 5, 4, 5, 2, { style: o.wall }); B.stairs(14, 17, 20, 17, 2, { style: o.wall });
+  B.up(1); B.rail(4, 4, 20, 4); B.rail(4, 20, 20, 20); B.rail(4, 7, 4, 20); B.rail(20, 4, 20, 17); B.up(0);
+  for (const [x, z] of o.pillars) B.pillar(x, z, .9, { h: two - .25, style: o.wall, stuff: 'concrete' });
+}
+Object.assign(AREAS, {
+  cistern(B) { // a drowned hall of pillars: under the desert it is old stone, under the snow a pump hall, under the garden a crypt
+    const { c } = B, k = World.level.look || 'cistern', T = {
+      cistern: { name: pick(['The old cistern', 'The well hall', 'Under the sand']), wall: WALLS.brick([.42, .33, .22]), floor: { mat: MAT.CONC, col: [.30, .25, .18] }, gal: { mat: MAT.CONC, col: [.34, .28, .20] }, ceil: { mat: MAT.CONC, col: [.24, .20, .15] }, lamp: [1, .62, .30], fog: [.010, .008, .006, .03] },
+      bunker: { name: pick(['Pump hall', 'Boiler deck', 'The low station']), wall: WALLS.conc([.30, .32, .33]), floor: { mat: MAT.CONC, col: [.20, .21, .22] }, gal: { mat: MAT.METAL, col: [.16, .17, .18] }, ceil: { mat: MAT.CONC, col: [.18, .19, .20] }, lamp: [.80, .90, 1], fog: [.008, .010, .013, .03], stuff: 'steel' },
+      crypt: { name: pick(['The crypt', 'Under the chapel', 'The ossuary']), wall: WALLS.brick([.25, .22, .20]), floor: { mat: MAT.CONC, col: [.16, .15, .14] }, gal: { mat: MAT.CONC, col: [.20, .18, .16] }, ceil: { mat: MAT.CONC, col: [.13, .12, .11] }, lamp: [1, .55, .25], fog: [.010, .008, .007, .04] },
+    }[k] || {};
+    hall(B, { ...T, pillars: [[7.5, 10], [16.5, 10], [7.5, 14], [16.5, 14]] });
+    B.deco(SOLID, BOX, 12, .02, 12, 2.2, .04, 12, k === 'bunker' ? [.05, .07, .08] : [.06, .07, .05], { m: MAT.WATER }); for (const s of [-1, 1]) B.deco(SOLID, BOX, 12 + s * 1.2, .08, 12, .25, .16, 12.2, V.mul(T.floor.col, 1.3), { m: MAT.CONC });
+    if (k === 'bunker') for (const z of [8.5, 15.5]) { B.prop('boiler', 6.5, z, 1.8, 2.3, 1.8); B.pipe(4.2, z, 19.8, z, 3.2, .16, [.22, .24, .25]); } else for (const [x, z] of [[6.5, 12], [17.5, 12]]) B.prop('crate', x, z, 1, 1, 1);
+    B.scatter(8, (x, z) => rnd() < .5 ? B.prop('barrel', x, z, .6, .9, .6) : B.prop('crate', x, z, 1, rnd() < .4 ? 2 : 1, 1));
+    B.lamps([[7, 7], [17, 7], [7, 17], [17, 17]], T.lamp, 3.6, { look: 'bulb', y: 3.2, dead: .3, r: 9 });
+    B.up(1); B.scatter(5, (x, z) => B.prop('crate', x, z, 1, 1, 1)); B.lamps([[2, 2], [22, 2], [2, 22], [22, 22], [12, 2], [12, 22]], T.lamp, 3, { look: 'bulb', y: 3.1, dead: .3, r: 8 }); B.spot('upper', 2, 12, 0); B.up(0);
+    B.spot('in', 12, 20, 0); B.spot('obj', 12, 12, 0);
+  },
+  station(B) { // a platform nobody uses: a car left standing, the concourse above
+    const { c } = B, tile = WALLS.plaster([.50, .52, .48]); hall(B, { name: pick(['Closed station', 'Platform four', 'Harbour line']), wall: tile, floor: { mat: MAT.TILE, col: [.30, .30, .28] }, gal: { mat: MAT.TILE, col: [.26, .25, .23] }, ceil: { mat: MAT.PAINT, col: [.30, .31, .30] }, fog: [.007, .009, .011, .03], flick: .3, pillars: [[8, 9], [16, 9], [8, 15], [16, 15]] });
+    const car = WALLS.plaster([.32, .36, .40]); B.block(5.6, 10.6, 18.4, 13.4, 2.7, { style: car, stuff: 'steel', th: .12, ops: [[7.5, 9, 'door'], [11.25, 12.75, 'door'], [15, 16.5, 'door'], [9.5, 11, 'win'], [13, 14.6, 'win']] });
+    B.deco(SOLID, BOX, 12, 2.78, 12, 12.9, .14, 2.9, [.26, .29, .32], { m: MAT.METAL }); B.deco(NOCAST, BOX, 12, 2.6, 12, 11, .05, .3, [1, .95, .8], { e: 1.4 }); for (const z of [10, 14]) B.deco(SOLID, BOX, 12, .03, z, 23, .06, .12, [.30, .28, .25], { m: MAT.METAL });
+    for (const z of [8.7, 15.3]) B.prop('bench', 12, z, 2, .5, .6); B.scatter(5, (x, z) => B.prop(rnd() < .5 ? 'crate' : 'vending', x, z, rnd() < .5 ? 1 : .75, rnd() < .5 ? 1 : 1.9, 1));
+    B.lamps([[8, 6], [16, 6], [8, 18], [16, 18], [12, 12]], [.85, .95, 1], 3.6, { y: 3.3, dead: .3, r: 9 });
+    B.up(1); for (const z of [2, 22]) B.prop('bench', 12, z, 2.4, .5, .6); B.scatter(4, (x, z) => B.prop('crate', x, z, 1, 1, 1)); B.lamps([[2, 2], [22, 2], [2, 22], [22, 22], [12, 2], [12, 22]], [.85, .95, 1], 3, { y: 3.1, dead: .3, r: 8 }); B.spot('upper', 2, 12, 0); B.up(0);
+    B.spot('in', 12, 21, 0); B.spot('obj', 12, 12, 0);
+  },
+});
+
+const DEEP = { // which missions have something underneath, and what it is
+  city: { look: 'station', mid: 'station', cells: ['tunnels', 'tunnels', 'server', 'station', 'garage'] },
+  giant: { look: 'station', mid: 'station', cells: ['tunnels', 'tunnels', 'server', 'garage'] },
+  desert: { look: 'cistern', mid: 'cistern', cells: ['tunnels', 'cistern', 'vault', 'tunnels'] },
+  mail: { look: 'cistern', mid: 'cistern', cells: ['tunnels', 'cistern', 'tunnels', 'vault'] },
+  snow: { look: 'bunker', mid: 'cistern', cells: ['tunnels', 'server', 'warehouse', 'containers'] },
+  march: { look: 'bunker', mid: 'cistern', cells: ['tunnels', 'server', 'cistern', 'containers'] },
+  plum: { look: 'crypt', mid: 'cistern', cells: ['tunnels', 'cistern', 'library', 'tunnels'] },
+};
+const Depths = {
+  list: [], zone: null,
+  // the map below, to be joined beside the main one
+  pocket(M) { const d = DEEP[M.id]; if (!d || M.stages) return []; return [{ ...floors(d.cells, { n: 3, mid: d.mid }), kind: 'deep', deep: 1, look: d.look }]; },
+  // two hatches above, two ladders below, joined in pairs
+  build(S) {
+    this.list = []; this.zone = null; this.seen = 0; const Z = World.zones && World.zones.find(z => z.L.deep); if (!Z) return; this.zone = Z;
+    const L = S.M, home = World.home0 || World.main()[0], cands = shuffle(World.main().filter(c => c.field !== false && !c.wild && !c.rim && c !== home && hypot(c.x - home.x, c.z - home.z) > 30)), ups = [];
+    for (const c of cands) { if (ups.length > 1) break; if (ups.some(u => hypot(u.p[0] - c.x - 12, u.p[2] - c.z - 12) < 70)) continue; if (!c.field) continue; const s = Rifts.open(c); if (s) ups.push(s); }
+    if (ups.length < 2) for (const c of cands) { if (ups.length > 1) break; if (!c.field || ups.some(u => u.c === c)) continue; const s = Rifts.open(c, 1); if (s) ups.push(s); }
+    const cells = Rifts.cells(Z), corner = (i, j) => cells.find(c => c.I === Z.I + i && c.J === Z.J + j), downs = [corner(0, 0), corner(2, 2)].map(c => { const p = freeAt(c, 0); return { p, yaw: 0, c }; });
+    ups.forEach((u, i) => { const d = downs[i]; if (!d) return; const a = this.hatch(u.p, u.yaw, 1), b = this.hatch(d.p, 0, 0); a.to = b; b.to = a; });
+    if (!this.list.length) return;
+    // who keeps it, and what they keep there
+    const put = (k, c, n) => { const q = Game.free(c, 80); if (q) Game.putItem(k, [q[0], q[2] + .05, q[1]], GUNS[k] ? { ammo: GUNS[k].mag, res: GUNS[k].mag * 2 } : n ? { n } : {}); };
+    let bands = 0; for (const c of shuffle(cells)) { const end = downs.some(d => d.c === c); if (bands < 4 && (!end && rnd() < .7 || c.type === 'cistern' || c.type === 'station')) { bands++; const s = Game.band(freeAt(c, floor(rnd(c.tiers))), crew(S.lv || 0), 6); if (s && S.dress) S.dress(s); } put('med', c); if (rnd() < .6) put('nade', c); if (rnd() < .5) put('c4', c, 2); if (rnd() < .3) put(pick(['shotgun', 'smg', 'rifle', 'smartp']), c); }
+  },
+  hatch(p, yaw, top) {
+    p = [...p]; const r = { x: p[0], z: p[2], p, yaw, top, reach: 1.7, any: 1, tall: top ? 2 : 4,
+      tip: () => top ? `<kbd>E</kbd> Climb down` : `<kbd>E</kbd> Climb up`,
+      use: () => this.go(r),
+      draw() {
+        const M = xf(p[0], p[1], p[2], yaw), b = (m, x, y, z, a, h, d, c, q) => GFX.put(q && q.e ? NOCAST : SOLID, m, xfMul(M, xf(x, y, z)), [a, h, d], c, q), mt = { m: MAT.METAL }, iron = [.12, .12, .13], li = (a, e, w = .03) => GFX.limb(SOLID, xfPt(M, a), xfPt(M, e), w, w, iron, mt);
+        if (top) {
+          b(BOX, 0, .06, 0, 1.5, .12, 1.5, [.30, .29, .27], { m: MAT.CONC }); b(BOX, 0, .125, 0, 1.0, .01, 1.0, [.01, .01, .01]);
+          GFX.put(SOLID, BOX, xfMul(M, xfMul(xf(0, .14, -.55, 0, -1.75), xf(0, 0, .5))), [1.0, .06, 1.0], [.16, .15, .14], mt);
+          for (const s of [-.3, .3]) li([s, -.5, 0], [s, 1.0, 0]); li([-.3, 1.0, 0], [.3, 1.0, 0], .025);
+          li([.75, 0, .6], [.75, 1.7, .6], .025); b(BALL, .75, 1.75, .6, .16, .16, .16, [1, .55, .2], { e: 3.5 });
+        } else {
+          const H = World.ceil(p[0], p[2]) - p[1]; for (const s of [-.3, .3]) li([s, 0, .7], [s, H, .7]); for (let y = .3; y < H; y += .32) li([-.3, y, .7], [.3, y, .7], .018);
+          b(BOX, 0, H - .02, .7, 1.0, .03, 1.0, [.85, .8, .7], { e: 1.6 }); b(BOX, 0, .02, .7, 1.4, .02, 1.0, [.05, .05, .05]);
+        }
+      } };
+    World.addRig(r, World.cellAt(p[0], p[2])); this.list.push(r); return r;
+  },
+  go(r) {
+    if (this.busy || !r.to) return; const P = Player, q = r.to, down = r.top, nm = down ? (World.cellAt(q.p[0], q.p[2]) || {}).name || 'Below' : 'Back up'; this.busy = 1; Snd.play('step', P.p, 1.2);
+    Game.fade(1, nm, down ? 'Down the ladder' : ''); Game.later(.7, () => { P.p = [q.p[0], q.p[1] + .05, q.p[2]]; P.v = [0, 0, 0]; P.yaw = q.yaw + (q.top ? PI : 0); P.pitch = 0; P.grace = max(P.grace || 0, 1);
+      World.cell = null; World.follow(P, 0, true); if (World.cell) Game.fog = [...World.cell.fog]; Game.fade(0); this.busy = 0; if (down && !this.seen) { this.seen = 1; if (typeof Perks !== 'undefined') Perks.gain(40); } });
+  },
+  // a word the first time one is close
+  step() { if (this.list.length && !World.rigs.includes(this.list[0])) this.list = []; if (!this.list.length || this.told || Game.mode !== 'play') return; const P = Player; for (const r of this.list) if (r.top && V.dist(r.p, P.p) < 22) { this.told = 1; Game.note('A hatch, and a ladder down. Something is under here'); } },
+  // the hatch that leads back up from where you are below, the nearest one
+  out() { const P = Player; let b = null; for (const r of this.list) if (!r.top && r.to && (!b || V.dist(r.p, P.p) < V.dist(b.p, P.p))) b = r; return b && b.to; },
+  route(q, t) { const P = Player; if (World.zone.L.deep) { let b = null; for (const r of this.list) if (!r.top && (!b || V.dist(r.p, P.p) < V.dist(b.p, P.p))) b = r; return b ? { p: V.add(b.p, [0, 2, 0]), n: `${q.n}, up the ladder` } : q; } let b = null; for (const r of this.list) if (r.top && (!b || V.dist(r.p, P.p) < V.dist(b.p, P.p))) b = r; return b ? { p: V.add(b.p, [0, 1.8, 0]), n: `${q.n}, down the hatch` } : q; },
+  marks() { const P = Player; if (this.seen || !this.list.length || !World.rigs.includes(this.list[0])) return []; return this.list.filter(r => r.top && V.dist(r.p, P.p) < 60).slice(0, 1).map(r => ({ p: V.add(r.p, [0, 1.9, 0]), n: 'A way down' })); },
+  reset() { this.list = []; this.zone = null; this.told = 0; this.busy = 0; },
 };
 
 </script>
@@ -4930,7 +5052,7 @@ const MapView = {
     const cv_ = $('mapc'), g = cv_.getContext('2d'), R = World.rect(), W = cv_.width, s = W / (R.x1 - R.x0), X = x => (x - R.x0) * s; this.terrain(g, W);
     const used = [], mark = (p, col, t, n) => { if (p[0] > R.x1 || p[2] > R.z1) return; const x = X(p[0]), y = X(p[2]); g.save(); g.translate(x, y); g.rotate(PI / 4); g.fillStyle = '#000a'; g.fillRect(-8, -8, 16, 16); g.fillStyle = col; g.fillRect(-6, -6, 12, 12); g.restore(); if (t) { g.font = '17px Bahnschrift, "Arial Narrow", sans-serif'; g.textAlign = x > W * .8 ? 'right' : x < W * .2 ? 'left' : 'center'; g.lineWidth = 4; g.strokeStyle = '#000c'; const w = g.measureText(t).width + 8, l = g.textAlign === 'center' ? x - w / 2 : g.textAlign === 'right' ? x - w : x; let q = y - 13; for (const d of [-13, 26, -32, 45]) { q = y + d; if (!used.some(u => abs(u[1] - q) < 17 && l < u[0] + u[2] && l + w > u[0])) break; } used.push([l, q, w]); g.strokeText(t, x, q); g.fillStyle = '#fff'; g.fillText(t, x, q); } };
     if (War.on) for (const q of War.posts) mark(q.p, q.team < 0 ? '#d8d8d0' : TEAMS[q.team].css, q.n); const S = Story, st = S.steps[S.si]; for (const j of S.jobs) if (!j.done) { const a = j.near && World.zone === (World.zones || [World.zone])[0] ? { p: j.near() } : j.at()[0]; if (a) mark(a.p, '#7fe0ff', j.name); } if (st && st.at) for (const q of st.at().slice(0, 4)) mark(q.p, '#ff9d3c', q.n); for (const v of Game.vehicles) if (!v.dead) mark(v.p, '#c6ccc8', vehName(v));
-    const P = Player; let pp = P.p; if (World.zones && World.zone !== World.zones[0]) { const E = Rifts.ends.find(E => E.z.id === 0); if (E) pp = E.p; } g.save(); g.translate(X(pp[0]), X(pp[2])); g.rotate(-P.yaw); g.beginPath(); g.moveTo(0, -15); g.lineTo(10, 11); g.lineTo(0, 5); g.lineTo(-10, 11); g.closePath(); g.lineWidth = 4; g.strokeStyle = '#000'; g.stroke(); g.fillStyle = '#fff'; g.fill(); g.restore();
+    const P = Player; let pp = P.p; if (World.zone && World.zone.L.deep) { const h = Depths.out(); if (h) pp = h.p; } else if (World.zones && World.zone !== World.zones[0]) { const E = Rifts.ends.find(E => E.z.id === 0); if (E) pp = E.p; } g.save(); g.translate(X(pp[0]), X(pp[2])); g.rotate(-P.yaw); g.beginPath(); g.moveTo(0, -15); g.lineTo(10, 11); g.lineTo(0, 5); g.lineTo(-10, 11); g.closePath(); g.lineWidth = 4; g.strokeStyle = '#000'; g.stroke(); g.fillStyle = '#fff'; g.fill(); g.restore();
   },
   list() {
     const S = Story, el = $('maplist'), M = S.M, st = S.steps[S.si]; el.textContent = ''; $('mapt').textContent = `${M.floor}: ${S.t(M.title)}`; const e = (tag, t, c) => { const q = document.createElement(tag); q.textContent = t; if (c) q.className = c; el.append(q); return q; }; if (st) { e('h3', 'The job'); e('p', st.t + (st.d && st.d() ? '. ' + Pad.plain(st.d()) : '')); } if (S.jobs.length) e('h3', 'Side jobs');
@@ -5960,10 +6082,10 @@ const Game = {
   smash(s, v) { if (!World.breakGlass(s)) return; const c = [(s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2, (s.z0 + s.z1) / 2]; Snd.play('glass', c, 1.5); for (let i = 0; i < 46; i++) Fx.part([rnd(s.x0, s.x1), rnd(s.y0, s.y1), rnd(s.z0, s.z1)], [v[0] * rnd(.05, .4) + rnd(-1, 1), rnd(-.5, 1.4), v[2] * rnd(.05, .4) + rnd(-1, 1)], rnd(1, 3), rnd(.02, .07), [.55, .72, .74], { chip: 1, g: 11, r: rnd(.1, 6) }); this.noise(c, 16); },
   mark(kill) { const m = $('mark'); m.className = ''; void m.offsetWidth; m.className = kill ? 'kill' : 'hit'; Snd.play(kill ? 'kill' : 'hit'); },
   hurtPlayer(n, from, shove) {
-    const P = Player; if (P.dead || this.mode !== 'play' || P.grace > 0 || this.talk || Limbo.on) return; n *= perk('skin') ? .85 : 1; n *= [.7, 1.2, 1.7][opts.diff] * (this.story || War.on ? .65 : 1) * (up('plates') ? .83 : 1); P.reveal = .5; if (P.veh) { P.veh.hurt(n); this.dmgDir = { p: [...from], t: 1 }; return; }
+    const P = Player; if (P.dead || this.mode !== 'play' || P.grace > 0 || this.talk || Limbo.on) return; n *= perk('skin') ? .85 : 1; if (!Duel.on) n *= [.7, 1.2, 1.7][opts.diff] * (this.story || War.on ? .65 : 1) * (up('plates') ? .83 : 1); P.reveal = .5; if (P.veh) { P.veh.hurt(n); this.dmgDir = { p: [...from], t: 1 }; return; }
     if (P.mech && P.mech.field) { const m = P.mech, d = V.norm(V.sub(from, V.add(P.p, [0, 1.3, 0]))); m.fe -= n / 300; m.fhit = 1; m.hits.push({ d, t: 1 }); if (m.hits.length > 6) m.hits.shift(); Snd.play('fizz', null, .7); this.shake(.02); if (m.fe <= 0) { m.fe = 0; m.field = 0; m.fdown = 3; Snd.play('glass', null, 1); this.note('Force field down'); } return; }
     if (P.mech) { const m = P.mech, o = m.armor; m.armor -= n; this.shake(.05 + n * .004); this.dmgDir = { p: [...from], t: 1 }; if (o >= 130 && m.armor < 130) { this.note('Armour failing'); Snd.play('lock', null, .7); } if (m.armor <= 0) Suit.leave(P, true); return; } P.hp -= n; P.hurtT = 0; this.hurtFx = min(1, this.hurtFx + n * .03); this.shake(.1 + n * .01); Snd.play('hurt', null, .8); this.dmgDir = { p: [...from], t: 1 };
-    if (shove) { const d = V.norm([P.p[0] - from[0], 0, P.p[2] - from[2]]); P.v[0] += d[0] * 4; P.v[2] += d[2] * 4; } if (P.hp <= 0 && perk('wind') && this.real > (P.windT || 0)) { P.hp = 25; P.windT = this.real + 90; P.grace = 1.5; P.meter = max(P.meter, .6); this.slowOn = true; Snd.play('slowIn'); this.note('Second wind'); } if (P.hp <= 0) { P.hp = 0; P.dead = true; P.cook = 0; this.slowOn = false; mouse.fire = mouse.held = mouse.aim = false; if (War.on || Space.on) { if (Space.on) this.msg('You are down', 3, 'Back to your own ship in a moment'); } else if (this.story) { const q = Limbo.died(); this.msg(q[0], 1e9, q[1]); } else this.msg('You were outmaneuvered', 1e9, `${World.depth + 1} areas deep, ${this.kills} soldiers down. Deepest run: ${opts.best + 1}. Press {ok} to try again.`); }
+    if (shove) { const d = V.norm([P.p[0] - from[0], 0, P.p[2] - from[2]]); P.v[0] += d[0] * 4; P.v[2] += d[2] * 4; } if (P.hp <= 0 && perk('wind') && this.real > (P.windT || 0)) { P.hp = 25; P.windT = this.real + 90; P.grace = 1.5; P.meter = max(P.meter, .6); this.slowOn = true; Snd.play('slowIn'); this.note('Second wind'); } if (P.hp <= 0) { P.hp = 0; P.dead = true; P.cook = 0; this.slowOn = false; mouse.fire = mouse.held = mouse.aim = false; if (Duel.on) Duel.died(from); else if (War.on || Space.on) { if (Space.on) this.msg('You are down', 3, 'Back to your own ship in a moment'); } else if (this.story) { const q = Limbo.died(); this.msg(q[0], 1e9, q[1]); } else this.msg('You were outmaneuvered', 1e9, `${World.depth + 1} areas deep, ${this.kills} soldiers down. Deepest run: ${opts.best + 1}. Press {ok} to try again.`); }
   },
   msg(t, dur, sub = '') { $('msg').innerHTML = ''; if (t) { const a = document.createElement('div'), b = document.createElement('small'); a.textContent = t; b.textContent = Pad.plain(sub); $('msg').append(a, b); } $('msg').style.opacity = t ? 1 : 0; this.msgT = dur; },
   boomAt(p, k = 1, pow, by) { this.lastBoom = { p: [...p], t: this.time }; // every explosion: hurts people, breaks blocks, wrecks furniture, sets off its neighbours
@@ -6015,7 +6137,7 @@ const Game = {
     if (this.L && this.loadTick(rdt)) return; this.real += rdt; this._actors = null; const P = Player; if (P.meter <= 0) { if (this.slowOn) { this.slowOn = false; Snd.play('slowOut'); } } const want = this.slowOn ? 1 : 0; this.slow = damp(this.slow, want, 7, rdt); if (abs(this.slow - want) < .004) this.slow = want;
     this.hitch = max(0, this.hitch - rdt); const deadSlow = P.dead ? .35 : this.hitch > 0 ? .12 : 1, ts = lerp(1, .2, this.slow) * deadSlow, dt = rdt * ts, pdt = rdt * lerp(1, .52, this.slow) * deadSlow; this.time += dt; P.meter = clamp(P.meter + (this.slowOn ? -rdt / ((up('lungs') ? 9 : 6) * (perk('mind') ? 1.4 : 1)) : rdt / 13));
     if (this.slowOn) { this.heartT = (this.heartT || 0) - rdt; if (this.heartT < 0) { this.heartT = .95; Snd.play('heart', null, .8); } } Snd.slow = this.slow; for (let i = this.queue.length - 1; i >= 0; i--) if ((this.queue[i].t -= dt) <= 0) this.queue.splice(i, 1)[0].f();
-    P.update(pdt); Arts.step(pdt); Rifts.update(P, rdt); World.follow(P, rdt, this.fighting()); World.update(dt, rdt); for (const s of this.squads) if (s.contact || !World.level || !World.level.field || s.alive.some(e => hypot(e.p[0] - P.p[0], e.p[2] - P.p[2]) < 85)) s.update(dt); for (const v of this.vehicles) v.idle(dt); if (this.story) Story.update(dt, rdt); War.update(dt); Perks.step(rdt); this.squads = this.squads.filter(s => s.alive.length); for (const c of this.corpses) c.ragdoll(dt); this.stepBullets(dt); Smart.step(dt); this.stepGrenades(dt); Melee.step(dt); this.stepCharges(dt); this.stepRockets(dt); for (const s of this.suits) { s.open = damp(s.open, 1, 2.2, dt); World.sink(s, dt); } Fx.update(dt);
+    P.update(pdt); Arts.step(pdt); Depths.step(); Duel.tick(rdt); Rifts.update(P, rdt); World.follow(P, rdt, this.fighting()); World.update(dt, rdt); for (const s of this.squads) if (s.contact || !World.level || !World.level.field || s.alive.some(e => hypot(e.p[0] - P.p[0], e.p[2] - P.p[2]) < 85)) s.update(dt); for (const v of this.vehicles) v.idle(dt); if (this.story) Story.update(dt, rdt); War.update(dt); Perks.step(rdt); this.squads = this.squads.filter(s => s.alive.length); for (const c of this.corpses) c.ragdoll(dt); this.stepBullets(dt); Smart.step(dt); this.stepGrenades(dt); Melee.step(dt); this.stepCharges(dt); this.stepRockets(dt); for (const s of this.suits) { s.open = damp(s.open, 1, 2.2, dt); World.sink(s, dt); } Fx.update(dt);
     this.trauma = max(0, this.trauma - rdt * 1.7); this.flashT -= rdt; this.hurtFx = damp(this.hurtFx, P.hp < 35 ? .5 : 0, 2.2, rdt); if (this.dmgDir && (this.dmgDir.t -= rdt) < 0) this.dmgDir = null; if ((this.msgT -= rdt) < 0) $('msg').style.opacity = 0; if ((this.areaT -= rdt) < 0) $('area').style.opacity = 0; if ((this.noteT -= rdt) < 0) $('note').style.opacity = 0;
     const c = World.cell, wet = [...World.cells.values()].some(q => q.seen && q.rain); this.wet = damp(this.wet || 0, c && c.rain || (World.level && World.level.theme === 'city' && !World.level.dry && c && c.open) ? .11 : wet || (World.level && World.level.theme === 'city' && !World.level.dry) ? .035 : 0, 3, rdt); Snd.rain = this.wet; this.fog = this.fog.map((v, i) => damp(v, (Limbo.on ? Limbo.fog : c ? c.fog : this.fog)[i], 2.5, rdt)); if (c && c.type === 'void' && rnd() < rdt * .06) Snd.play('growl', V.add(P.p, [rnd(-14, 14), 0, rnd(-14, 14)]), 1.4);
   },
@@ -6062,7 +6184,7 @@ function medkit(M) { const b = (x, y, z, a, h, d, c, o) => GFX.put(SOLID, BOX, x
 // ---------- input ----------
 let locked = false, freeLook = false; const cv = $('c');
 function lock() { if (Pad.on) { freeLook = true; return; } try { const r = cv.requestPointerLock({ unadjustedMovement: true }); if (r && r.catch) r.catch(() => { try { const q = cv.requestPointerLock(); if (q && q.catch) q.catch(() => { freeLook = true; }); } catch { freeLook = true; } }); } catch { freeLook = true; } }
-function play(m, i) { Snd.init(); if (Game.mode === 'menu') { Game.mode = 'play'; if (m === 'story') Story.begin(min(Story.save.at, MISSIONS.length - 1)); else if (m === 'replay') Story.begin(i, 1); else if (m === 'battle') Battles.start(i); else { Game.start(); Snd.pad([], 0); } } Game.mode = 'play'; $('menu').hidden = true; $('map').hidden = true; document.body.classList.add('playing'); lock(); }
+function play(m, i) { Snd.init(); if (Game.mode === 'menu') { Game.mode = 'play'; if (m === 'story') Story.begin(min(Story.save.at, MISSIONS.length - 1)); else if (m === 'replay') Story.begin(i, 1); else if (m === 'battle') Battles.start(i); else if (m === 'duel') Duel.start(...Duel.next); else { Game.start(); Snd.pad([], 0); } } Game.mode = 'play'; $('menu').hidden = true; $('map').hidden = true; document.body.classList.add('playing'); lock(); }
 function pause() { if (Game.mode !== 'play') return; Game.mode = 'pause'; for (const k in keys) keys[k] = false; mouse.fire = mouse.held = mouse.aim = false; Player.cook = 0; $('menu').hidden = false; Menu.show('main'); document.body.classList.remove('playing'); Snd.hush(); }
 const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
 async function fullscreen() { const d = document, r = d.documentElement, was = !!fsEl(), no = () => { if (!!fsEl() === was) $('full').textContent = 'Blocked here, press F11'; }; setTimeout(no, 1500); try { if (fsEl()) await (d.exitFullscreen || d.webkitExitFullscreen).call(d); else await (r.requestFullscreen || r.webkitRequestFullscreen).call(r, { navigationUI: 'hide' }); } catch { no(); } }
@@ -6101,6 +6223,124 @@ Object.assign(Game, Game0, {
   toMenu() { Snd.hush(); Snd.pad([], 0); if (document.exitPointerLock) document.exitPointerLock(); this.L = null; World.job = null; this.story = 0; Story.radioQ = []; this.mode = 'menu'; this.fade(0); this.msg('', 0); $('subs').textContent = ''; $('way').textContent = ''; $('goal').textContent = ''; $('map').hidden = true; $('menu').hidden = false; document.body.classList.remove('playing'); this.start(pick(['courtyard', 'warehouse', 'office', 'lobby'])); const k = World.nearestFree(17, 18.5); this.menuAt = [World.cx(k), World.cz(k), .75]; this.fog = [...World.cell.fog]; Menu.show('main'); },
 });
 Quality.init(); Menu.init(); if (!GFX) { $('go').disabled = true; $('go').textContent = 'This game needs WebGL 2'; } else { Game.toMenu(); Models.want(Models.all()); requestAnimationFrame(loop); }
+
+</script>
+<script id="s-duel">
+'use strict';
+/* duel.js — two players, one on each computer, first to ten.
+   Net: a direct link between two browsers (WebRTC), set up by pasting two codes into any chat; no server of ours. A public STUN server
+   only tells each browser its own address, so that the two can find each other across the internet.
+   Duel: both build the same map from one number. Each computer runs only its own player; the other one is a puppet (Rival) that follows
+   what the link says. Every shot and grenade is sent and fired again on the other side, so each computer decides what hurts its own player. */
+const Net = {
+  pc: null, s: null, e: null, on: 0, host_: 0,
+  ice: [{ urls: 'stun:stun.l.google.com:19302' }],
+  async pack(d) { const z = new Blob([JSON.stringify({ t: d.type, s: d.sdp })]).stream().pipeThrough(new CompressionStream('deflate-raw')), a = new Uint8Array(await new Response(z).arrayBuffer()); let s = ''; for (const x of a) s += String.fromCharCode(x); return 'DA1' + btoa(s); },
+  async unpack(c) { c = (c || '').trim().replace(/\s+/g, ''); if (!c.startsWith('DA1')) throw Error('That is not a Dead Angle code.'); const s = atob(c.slice(3)), a = Uint8Array.from(s, ch => ch.charCodeAt(0)), t = await new Response(new Blob([a]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text(), o = JSON.parse(t); return { type: o.t, sdp: o.s }; },
+  make() { this.close(); const pc = this.pc = new RTCPeerConnection({ iceServers: this.ice }); pc.onconnectionstatechange = () => { if (['failed', 'closed', 'disconnected'].includes(pc.connectionState)) this.lost(); }; return pc; },
+  gathered(pc) { return new Promise(r => { if (pc.iceGatheringState === 'complete') return r(); const f = () => { if (pc.iceGatheringState === 'complete') { pc.removeEventListener('icegatheringstatechange', f); r(); } }; pc.addEventListener('icegatheringstatechange', f); setTimeout(r, 5000); }); },
+  wire(ch) { ch.onmessage = m => { let d; try { d = JSON.parse(m.data); } catch (e) { return; } Duel.got(d); }; ch.onopen = () => { if (!this.on && this.s && this.e && this.s.readyState === 'open' && this.e.readyState === 'open') { this.on = 1; Duel.linked(); } }; ch.onclose = () => this.lost(); if (ch.readyState === 'open') ch.onopen(); },
+  async host() { const pc = this.make(); this.host_ = 1; this.s = pc.createDataChannel('s', { ordered: false, maxRetransmits: 0 }); this.e = pc.createDataChannel('e'); this.wire(this.s); this.wire(this.e); await pc.setLocalDescription(await pc.createOffer()); await this.gathered(pc); return this.pack(pc.localDescription); },
+  async join(code) { const offer = await this.unpack(code), pc = this.make(); this.host_ = 0; pc.ondatachannel = ev => { const c = ev.channel; this[c.label] = c; this.wire(c); }; await pc.setRemoteDescription(offer); await pc.setLocalDescription(await pc.createAnswer()); await this.gathered(pc); return this.pack(pc.localDescription); },
+  async finish(code) { await this.pc.setRemoteDescription(await this.unpack(code)); },
+  send(d, fast) { const c = fast ? this.s : this.e; if (c && c.readyState === 'open') try { c.send(JSON.stringify(d)); } catch (e) { } },
+  lost() { if (!this.on) return; this.on = 0; Duel.lost(); },
+  close() { this.on = 0; const pc = this.pc; this.pc = this.s = this.e = null; try { if (pc) pc.close(); } catch (e) { } },
+};
+
+// the other player, as this computer sees them: a soldier's body with nobody inside, moved by the link
+class Rival extends Soldier {
+  constructor(p) {
+    const no = () => { }, S = Object.assign(Object.create(Squad.prototype), { alive: [], contact: true, alert: true, time: 100, said: {}, tokens: new Set(), hot: [], lk: { p: [...p], v: [0, 0], t: -99 }, anchor: [0, 0, 0], update(dt) { S.alive = S.alive.filter(e => !e.dead); for (const e of S.alive) e.update(dt); }, hear: no, say: no, release: no, seedProb: no, trackProb: no, assign: no, fillProb: no });
+    super(S, p[0], p[2], 1, 'rifle'); this.p[1] = p[1]; this.rival = 1; this.look = 'suit2'; this.ammo = 99; this.nades = 0; this.gun = this.gunTo = 1; S.alive.push(this); Game.squads.push(S); Game._actors = null;
+  }
+  update(dt) {
+    const n = this.net; this.moving = 0; this.kick = max(0, this.kick - dt * 12); this.flinch = this.flinch.map(f => damp(f, 0, 6, dt));
+    if (n) { const age = min(.25, (performance.now() - n.at) / 1000), t = V.add(n.p, n.v, age), d = V.sub(t, this.p); this.p = V.len(d) > 3 ? [...t] : V.add(this.p, d, min(1, dt * 14)); this.v = [n.v[0], 0, n.v[2]]; this.yaw = this.aimYaw = n.yaw; this.pitch = n.pitch; this.crouchTo = n.c; this.gunTo = 1; if (n.g !== this.gunK && GUNS[n.g]) { this.gunK = n.g; this.G = GUNS[n.g]; } }
+    this.speed = hypot(this.v[0], this.v[2]); this.crouch = damp(this.crouch, this.crouchTo, 10, dt); this.gun = damp(this.gun, this.gunTo, 9, dt); this.blind = 0;
+    const ph = this.ph; this.ph += Gait.rate(this.speed) * dt; if (floor(ph / PI) !== floor(this.ph / PI) && this.speed > .6) Snd.play('step', this.p, .25 + this.speed * .09);
+    this.pose(dt);
+  }
+  hurt(dmg, dir, part) { this.flinch = [rnd(-.5, .5), part === 'head' ? -.6 : -.35]; } // what it does to them is worked out over there
+  die() { } // only the other computer says when they are down
+  fall(dir) { if (!this.dead) Soldier.prototype.die.call(this, dir || [0, 0, 1], 'body', 3); }
+}
+
+const Duel = {
+  on: 0, me: 0, them: 0, goal: 10, rival: null, net: null, sendT: 0, deadT: 0, next: null, endT: 0,
+  kit: () => ({ slots: [{ k: 'pistol', ammo: 15, res: 9999 }, { k: pick(['rifle', 'smg', 'shotgun']), ammo: 30, res: 120 }, { k: 'knife', ammo: 1, res: 0 }], cur: 1, nades: 2, c4: 0, kits: 1, gear: null }),
+  maps: {
+    city: () => district(6, [['offices', .2], ['shop', .5], ['flats', .8], ['plaza', .5], ['shop', .9]], { fill: ['offices', 'shop', 'flats', 'lot', 'market'] }),
+    desert: () => country('desert', 6, [['ruin', 1.5], ['house', 2.2], ['camp', 2.8], ['ruin', 3.4], ['house', 4]], { hills: 4, fill: ['ruin', 'house', 'mesa'] }),
+    snow: () => country('snow', 6, [['house', 1.5], ['ruin', 2.2], ['camp', 2.8], ['house', 3.4], ['ruin', 4]], { hills: 3, fill: ['ruin', 'house'] }),
+  },
+  // the same numbers on both computers, while the map is built
+  rng(n) { let a = n >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; },
+  build(seed, map) {
+    const R0 = Math.random; Math.random = this.rng(seed);
+    try {
+      const L = this.maps[map] ? this.maps[map]() : this.maps.city(); L.own = 'duel'; World.load(L); for (let n = 0; n < 200 && World.loadStep(1e9) < 1; n++); World.refreshNow();
+      const cells = [...World.cells.values()].filter(c => !['row', 'mesa', 'tower'].includes(c.type) && c.I > 0 && c.J > 0 && c.I < L.n - 1 && c.J < L.n - 1);
+      this.spots = cells.map(c => freeAt(c, 0)).filter(Boolean); this.L = L;
+    } finally { Math.random = R0; }
+  },
+  start(seed, map) {
+    Game.reset(); Story.hang(); Object.assign(Game, { story: 0, endless: 0, L: null }); this.build(seed, map); Object.assign(this, { on: 1, me: 0, them: 0, rival: null, net: null, deadT: 0, endT: 0, sendT: 0 });
+    const S = this.spots, a = S[0], b = S.reduce((x, y) => V.dist(y, a) > V.dist(x, a) ? y : x, a); this.spawn(Net.host_ ? a : b); this.hud(); Game.note('First to ten. The other player is the one in a suit');
+  },
+  spawn(p) {
+    const P = Player; if (!p) { const o = this.rival && !this.rival.dead ? this.rival.p : this.net ? this.net.p : null; p = o ? this.spots.reduce((x, y) => V.dist(y, o) > V.dist(x, o) ? y : x) : pick(this.spots); }
+    P.reset(p[0], p[2], rnd(6)); P.p[1] = p[1]; Object.assign(P, JSON.parse(JSON.stringify(this.kit()))); P.hp = 100; P.grace = 1.5; World.cell = null; World.follow(P, 0, true); if (World.cell) Game.fog = [...World.cell.fog]; this.deadT = 0; Game.msg('', 0);
+  },
+  // every frame: say where we are, come back after dying, keep the score
+  tick(dt) {
+    if (!this.on) return; const P = Player; if (!Net.on && !this.endT) { this.lost(); return; }
+    this.sendT -= dt; if (this.sendT <= 0) { this.sendT = .045; const g = P.slots && P.slots[P.cur]; Net.send({ t: 's', p: P.p.map(v => +v.toFixed(2)), v: P.v.map(v => +v.toFixed(2)), yaw: +P.yaw.toFixed(3), pitch: +P.pitch.toFixed(3), c: P.crouched ? 1 : 0, g: g && g.k, dead: P.dead ? 1 : 0 }, 1); }
+    if (P.dead && !this.endT) { this.deadT += dt; if (this.deadT > 3.2) this.spawn(); }
+    if (this.endT) { this.endT -= dt; if (this.endT <= 0) { this.stop(); Game.toMenu(); } }
+  },
+  died(from) { if (!this.on) return; this.them++; Net.send({ t: 'dead', dir: V.norm(V.sub(Player.p, from || Player.p)) }); this.hud(); Game.msg('Down', 3, `You ${this.me} · ${this.them} Them`); this.check(); },
+  check() { if (this.endT || max(this.me, this.them) < this.goal) return; const won = this.me > this.them; this.endT = 7; Game.msg(won ? 'You win' : 'They win', 7, `${this.me} to ${this.them}`); Net.send({ t: 'end' }); },
+  hud() { const h = $('duelhud'); if (!h) return; h.hidden = !this.on; h.innerHTML = `You <b>${this.me}</b> · <b>${this.them}</b> Them`; },
+  got(d) {
+    if (d.t === 'go') { this.next = [d.seed, d.map]; play('duel'); return; }
+    if (!this.on) return;
+    if (d.t === 's') { this.net = { ...d, at: performance.now() }; if (!d.dead && (!this.rival || this.rival.dead)) this.rival = new Rival(d.p); if (this.rival && !this.rival.dead) this.rival.net = this.net; }
+    else if (d.t === 'b') { const own = this.rival && !this.rival.dead ? this.rival : { G: GUNS[(this.net && this.net.g) || 'rifle'] || GUNS.rifle }; this.echo = 1; Game.fire(own, d.p, d.d, d.sp, d.dmg * .8, null, d.i, d.k); this.echo = 0; }
+    else if (d.t === 'g') { this.echo = 1; Game.grenade(d.p, d.v); this.echo = 0; }
+    else if (d.t === 'dead') { if (this.rival) this.rival.fall(d.dir); this.me++; this.hud(); Game.note(`Down. You ${this.me} · ${this.them} Them`); Perks.gain && Perks.gain(25); this.check(); }
+    else if (d.t === 'end') { this.check(); }
+  },
+  linked() { $('dsay').textContent = 'Linked.'; if (Net.host_) { const seed = (Math.random() * 2 ** 31) | 0, map = $('dmap').value; Net.send({ t: 'go', seed, map }); this.next = [seed, map]; play('duel'); } },
+  lost() { if (!this.on) return; Game.msg('The other player is gone', 4, 'Back to the menu'); this.endT = 4; Net.close(); },
+  stop() { this.on = 0; this.rival = null; Net.close(); this.hud(); },
+};
+
+// what this player does that the other one must see
+{
+  const fire = Game.fire, nade = Game.grenade, reset = Game.reset, menu = Game.toMenu;
+  Game.fire = function (own, p, d, sp, dmg, off, i, block) { const b = fire.apply(this, arguments); if (Duel.on && own === 'player' && !Duel.echo) Net.send({ t: 'b', p: p.map(v => +v.toFixed(3)), d: d.map(v => +v.toFixed(4)), sp, dmg, i: i || 0, k: block }); return b; };
+  Game.grenade = function (p, v) { const g = nade.apply(this, arguments); if (Duel.on && !Duel.echo) Net.send({ t: 'g', p, v }); return g; };
+  Game.reset = function () { if (Duel.on && !Duel.starting) Duel.stop(); return reset.apply(this, arguments); };
+  Game.toMenu = function () { if (Duel.on) Duel.stop(); return menu.apply(this, arguments); };
+}
+
+// the menu page: host, or join, by swapping two codes
+const DuelMenu = {
+  mode: '',
+  say(a, b, out, inp, btn) { $('dbox').hidden = false; $('dsay').textContent = a; $('dsay2').textContent = b || ''; $('dout').hidden = !out; $('dcopy').hidden = !out; $('din').hidden = !inp; $('dgo').hidden = !btn; if (btn) $('dgo').textContent = btn; },
+  async host() { this.mode = 'host'; this.say('Making your code…'); try { const c = await Net.host(); $('dout').value = c; this.say('1. Send this code to the other player (any chat will do):', '2. Paste the answer they send back, then Connect.', 1, 1, 'Connect'); $('din').value = ''; } catch (e) { this.say('Could not start: ' + e.message); } },
+  join() { this.mode = 'join'; $('din').value = ''; this.say("Paste the host's code here, then press Answer.", '', 0, 1, 'Answer'); },
+  async go() {
+    try {
+      if (this.mode === 'host') { this.say('Connecting…', 'If nothing happens in half a minute, the two computers could not reach each other. Try again, or both join the same network.'); await Net.finish($('din').value); }
+      else if (this.mode === 'join') { this.say('Making your answer…'); const c = await Net.join($('din').value); $('dout').value = c; this.say('Send this answer back to the host. The duel starts as soon as they connect.', '', 1, 0, ''); }
+    } catch (e) { this.say(e.message || 'That code did not work.', '', this.mode === 'host', 1, this.mode === 'host' ? 'Connect' : 'Answer'); }
+  },
+  copy() { const t = $('dout'); t.select(); (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(() => $('dcopy').textContent = 'Copied', () => { document.execCommand && document.execCommand('copy'); $('dcopy').textContent = 'Copied'; }); setTimeout(() => $('dcopy').textContent = 'Copy', 2000); },
+  init() { if (!$('dhost')) return; $('dhost').addEventListener('click', () => this.host()); $('djoin').addEventListener('click', () => this.join()); $('dgo').addEventListener('click', () => this.go()); $('dcopy').addEventListener('click', () => this.copy()); },
+};
+DuelMenu.init();
 
 </script>
 </body>

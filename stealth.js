@@ -63,7 +63,7 @@ const Hush = {
   // who could be taken down from where I stand: close, in front of me, facing away and not looking at me
   target() {
     const P = Player; if (!P.p || P.dead || P.veh || P.mech || P.calm || P.carry || P.climb || this.busy || Limbo.on || Game.talk || War.on) return null; const f = dirOf(P.yaw); let b = null, bd = 1.8;
-    for (const e of Game.foes()) { if (!e.J || e.mech || e.air || e.arm || e.vault || e.fall) continue; const dx = e.p[0] - P.p[0], dz = e.p[2] - P.p[2], d = hypot(dx, dz); if (d > bd || abs(e.p[1] - P.p[1]) > .9 || (dx * f[0] + dz * f[2]) / (d || 1) < .45) continue; const off = abs(angDiff(atan2(dx, dz), e.yaw)); if (!(e.stun > 0) && (e.sees || off < 1.85)) continue; b = e; bd = d; }
+    for (const e of Game.foes()) { if (!e.J || e.mech || e.air || e.arm || e.vault || e.fall || e.rival) continue; const dx = e.p[0] - P.p[0], dz = e.p[2] - P.p[2], d = hypot(dx, dz); if (d > bd || abs(e.p[1] - P.p[1]) > .9 || (dx * f[0] + dz * f[2]) / (d || 1) < .45) continue; const off = abs(angDiff(atan2(dx, dz), e.yaw)); if (!(e.stun > 0) && (e.sees || off < 1.85)) continue; b = e; bd = d; }
     return b;
   },
   body() { const P = Player; if (!P.p || P.dead || P.veh || P.mech || P.carry || P.climb || this.busy || Limbo.on || War.on) return null; let b = null, bd = 1.6; for (const c of Game.corpses) { if (c.air || c.mech || c.arm || !c.R) continue; const d = hypot(c.p[0] - P.p[0], c.p[2] - P.p[2]); if (d < bd && abs(c.p[1] - P.p[1]) < 1.2) { bd = d; b = c; } } return b; },
