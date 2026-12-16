@@ -3,3 +3,5 @@
 .env
 Thumbs.db
 desktop.ini
+# a renamed copy of an old index.html, kept only on this computer
+/Dead Angle.html
