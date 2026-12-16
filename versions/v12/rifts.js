@@ -71,7 +71,7 @@ const Rifts = {
   quad: E => [[-.66, 0], [.66, 0], [.66, 2.21], [-.66, 2.21]].map(([x, y]) => xfPt(E.M, [x, y, -.14])),
   // ---------- every frame, right after the player has moved ----------
   update(P, dt) {
-    if (!this.ends.length) return; for (const r of this.list) { r.k = damp(r.k, r.want, r.want ? 4 : 9, dt); if (abs(r.k - r.want) < .004) r.k = r.want; if (r.want && !r.keep && min(V.dist(P.p, r.a.p), V.dist(P.p, r.b.p)) > 16 && !Game.foes().some(e => V.dist(e.p, r.a.p) < 3 || V.dist(e.p, r.b.p) < 3)) this.swing(r, 0); }
+    if (!this.ends.length) return; for (const r of this.list) { r.k = damp(r.k, r.want, r.want ? 4 : 9, dt); if (abs(r.k - r.want) < .004) r.k = r.want; if (r.want && !r.keep && !(r.netT > Game.real) && min(V.dist(P.p, r.a.p), V.dist(P.p, r.b.p)) > 16 && !(Wander.co && Wander.rival && min(V.dist(Wander.rival.p, r.a.p), V.dist(Wander.rival.p, r.b.p)) < 16) && !Game.foes().some(e => V.dist(e.p, r.a.p) < 3 || V.dist(e.p, r.b.p) < 3)) this.swing(r, 0); }
     if (!P.veh && !P.dead) { const E = this.through(P); if (E) this.passed(E, P); } else P.rp = null;
     const go = (l, k) => { for (const o of l) { const E = this.through(o); if (!E) continue; o[k] = this.dir(E, o[k]); if (o.near) o.near.clear(); } }; go(Game.grenades, 'v'); go(Game.thrown, 'v'); go(Game.charges.filter(c => !c.stuck), 'v'); go(Game.rockets, 'd'); if (World.ver !== this.ver) { this.ver = World.ver; if (World.gates) this.link(); } Onward.tick(dt);
   },

@@ -4743,7 +4743,7 @@ const Rifts = {
   quad: E => [[-.66, 0], [.66, 0], [.66, 2.21], [-.66, 2.21]].map(([x, y]) => xfPt(E.M, [x, y, -.14])),
   // ---------- every frame, right after the player has moved ----------
   update(P, dt) {
-    if (!this.ends.length) return; for (const r of this.list) { r.k = damp(r.k, r.want, r.want ? 4 : 9, dt); if (abs(r.k - r.want) < .004) r.k = r.want; if (r.want && !r.keep && min(V.dist(P.p, r.a.p), V.dist(P.p, r.b.p)) > 16 && !Game.foes().some(e => V.dist(e.p, r.a.p) < 3 || V.dist(e.p, r.b.p) < 3)) this.swing(r, 0); }
+    if (!this.ends.length) return; for (const r of this.list) { r.k = damp(r.k, r.want, r.want ? 4 : 9, dt); if (abs(r.k - r.want) < .004) r.k = r.want; if (r.want && !r.keep && !(r.netT > Game.real) && min(V.dist(P.p, r.a.p), V.dist(P.p, r.b.p)) > 16 && !(Wander.co && Wander.rival && min(V.dist(Wander.rival.p, r.a.p), V.dist(Wander.rival.p, r.b.p)) < 16) && !Game.foes().some(e => V.dist(e.p, r.a.p) < 3 || V.dist(e.p, r.b.p) < 3)) this.swing(r, 0); }
     if (!P.veh && !P.dead) { const E = this.through(P); if (E) this.passed(E, P); } else P.rp = null;
     const go = (l, k) => { for (const o of l) { const E = this.through(o); if (!E) continue; o[k] = this.dir(E, o[k]); if (o.near) o.near.clear(); } }; go(Game.grenades, 'v'); go(Game.thrown, 'v'); go(Game.charges.filter(c => !c.stuck), 'v'); go(Game.rockets, 'd'); if (World.ver !== this.ver) { this.ver = World.ver; if (World.gates) this.link(); } Onward.tick(dt);
   },
@@ -6040,7 +6040,7 @@ const Player = {
   rig() { if (this.mech || this.veh || Limbo.on) return null; let b = null, bd = 9; if (this.B) { const c = this.at(.9); for (const r of World.rigs) { if (!r.use || r.off) continue; const d = V.dist(c, V.add(r.p, [0, r.tall ? 1 : 0, 0])); if (d < (r.reach || 2) + .4 && d < bd) { b = r; bd = d; } } return b; } const f = dirOf(this.yaw); for (const r of World.rigs) { if (!r.use || r.off || abs(this.p[1] - r.p[1]) > (r.tall || 2)) continue; const q = [r.p[0] - this.p[0], r.p[2] - this.p[2]], d = hypot(...q); if (d > (r.reach || 2.1) || d > bd || (!r.any && d > .6 && (q[0] * f[0] + q[1] * f[2]) / d < .5)) continue; b = r; bd = d; } return b; },
   ride() { const f = dirOf(this.yaw); return this.mech || this.veh ? null : Game.vehicles.find(v => { const q = [v.p[0] - this.p[0], v.p[2] - this.p[2]], d = hypot(...q); return d < v.r + 2 && abs(v.p[1] - this.p[1]) < 4.2 && (d < 1.2 || (q[0] * f[0] + q[1] * f[2]) / d > .1); }); },
   interact() {
-    if (Game.talk) { Story.next(); return; } if (this.veh) { this.veh.leave(this); return; } if ((this.carry || Hush.target()) && Hush.use()) return; { const r = this.rig(); if (r) { r.use(); return; } const v = this.ride(); if (v) { v.enter(this); return; } }
+    if (Game.talk) { Story.next(); return; } if (this.veh) { this.veh.leave(this); return; } if ((this.carry || Hush.target()) && Hush.use()) return; { const r = this.rig(); if (r) { r.use(); if (Wander.co) Wander.used(r); return; } const v = this.ride(); if (v) { v.enter(this); return; } }
     if (this.mech) { if (this.mech.boot <= 0) Suit.leave(this); return; } const u = this.suit(); if (u) { Suit.enter(this, u); return; } if (this.kitT > 0) return; if (Hush.use()) return;
     const i = this.item(); if (!i) { this.heave(this.target()); return; } const q = i.item, P = this; World.loose.splice(World.loose.indexOf(i), 1); Snd.play('pickup');
     if (GEAR[q.k]) { const g = P.gear; if (g) Game.putItem(g.k, [P.p[0], 1, P.p[2]], { hp: g.hp, ch: g.ch }, dirOf(P.yaw)); P.gear = { k: q.k, hp: q.hp, ch: q.ch, on: q.k === 'shield' ? 1 : 0 }; Game.note(q.k === 'shield' ? 'Shield up. {gear} lowers it, aiming looks past it' : 'Cloak ready. {gear} to vanish'); return; }
@@ -6510,15 +6510,36 @@ const Wander = {
     if (d.t === 's') { this.net = { ...d, at: performance.now() }; const here = d.at === this.at && !this.house; if (this.rival && (this.rival.dead || !Game.squads.includes(this.rival.S) || !here)) { const S = this.rival.S; Game.squads.splice(Game.squads.indexOf(S) >>> 0, Game.squads.includes(S) ? 1 : 0); this.rival = null; Game._actors = null; } if (here && !this.rival) { this.rival = new Rival(d.p); this.rival.look = 'suit1'; } if (this.rival) this.rival.net = this.net; return 1; }
     if (d.t === 'wgo') { if (d.to !== this.at) { Game.note('The other player went through a door. You follow'); this.through({ to: d.to, here: d.here }, 1); } return 1; }
     if (d.t === 'wl') { this.light(d.k, d.i, null, 1); return 1; }
+    if (d.w !== undefined && d.w !== (this.house ? 'house' : this.at)) return 1; // what happens in another place stays there
+    if (d.t === 'wr') { const r = Rifts.list[d.i]; if (r) { r.netT = Game.real + 5; if (r.want !== d.on) Rifts.swing(r, d.on); } return 1; }
+    if (d.t === 'wh') { const r = World.rigs.find(r => r.solids && r.solids[0] && r.solids[0].hatch && V.dist(r.p, d.p) < .1); if (r && r.open !== d.open) r.use(); return 1; }
+    this.echo = 1; try { this.again(d.s, () => {
+      if (d.t === 'wx') Game.boomAt(d.p, d.k, d.pow);
+      else if (d.t === 'wb') { const h = World.ray(V.add(d.at, d.n, .25), V.mul(d.n, -1), .6, { glass: 1 }); if (h && h.s.pn) World.hitBlock(h.s, d.at, d.n, d.dmg, d.dir); }
+      else if (d.t === 'wc') World.hitCeil(d.at, d.dmg);
+      else if (d.t === 'wp') { let q = null, b = .6; for (const o of World.props) if (o.k === d.k && !o.gone) { const l = hypot(o.x - d.x, o.z - d.z); if (l < b) { b = l; q = o; } } if (q) World.hurtProp(q, d.dmg, d.dir, d.f); }
+    }); } finally { this.echo = 0; } return 1;
     if (d.t === 'wk') { const g = this.gifts.find(q => q.k === d.k); if (g && !g.off) { g.hide = 0; g.use(1); } else { this.save.found[d.k] = 1; Game.note(`The other player found ${PLACES[d.k].keep}`); } return 1; }
     return 0;
   },
+  // doors opened, walls broken: the same on both computers
+  used(r) {
+    const R = Rifts.list.find(q => q.a.rig === r || q.b.rig === r), at = this.house ? 'house' : this.at; if (R) Net.send({ t: 'wr', i: Rifts.list.indexOf(R), on: R.want, w: at });
+    else if (r.solids && r.solids[0] && r.solids[0].hatch) Net.send({ t: 'wh', p: r.p, open: r.open, w: at });
+  },
+  again(s, f) { const R0 = Math.random; Math.random = Duel.rng(s || 1); try { return f(); } finally { Math.random = R0; } }, // the same dice on both sides
+  tell(d, f) { if (!this.co || !this.on || this.echo || this.deep) return f(); const s = (Math.random() * 2 ** 31) | 0; d.s = s; d.w = this.house ? 'house' : this.at; Net.send(d); this.deep = 1; try { return this.again(s, f); } finally { this.deep = 0; } },
   died() { Game.msg('You wake somewhere else', 1e9, 'Press {ok} to go on'); },
   respawn() { if (Player.slots) this.keep(); this.save.kit && (this.save.kit.hp = 100); this.told = 0; this.go(this.house ? (this.from || 'city') : this.at, null); },
   page() { this.co = 0; const s = this.load(), n = s ? Object.keys(s.found).length : 0; $('wsay').textContent = s ? `${n} of 9 keepsakes found. Last seen: ${PLACES[s.at === 'house' ? 'city' : s.at].name}.` : 'Nothing found yet.'; $('wgo').textContent = s ? 'Wander on' : 'Wander'; $('wnew').hidden = !s; $('wnew').textContent = 'Start over'; this.sure = 0; },
 };
 {
-  const pop = Game.populate, menu = Game.toMenu;
+  const pop = Game.populate, menu = Game.toMenu, boom = Game.boomAt, hb = World.hitBlock, hc = World.hitCeil, hp = World.hurtProp;
+  const blow = Game.blowCharge; Game.blowCharge = function (c) { const was = Wander.mine; Wander.mine = c && c.own === 'player'; try { return blow.apply(this, arguments); } finally { Wander.mine = was; } };
+  Game.boomAt = function (p, k, pow, by) { if (by !== 'player' && !(by === undefined && Wander.mine)) return boom.apply(this, arguments); const a = arguments; return Wander.tell({ t: 'wx', p: [...p], k, pow }, () => boom.apply(this, a)); };
+  World.hitBlock = function (s, at, n, dmg, dir) { const a = arguments; return Wander.tell({ t: 'wb', at: [...at], n: [...n], dmg, dir: [...dir] }, () => hb.apply(World, a)); };
+  World.hitCeil = function (at, dmg) { const a = arguments; return Wander.tell({ t: 'wc', at: [...at], dmg }, () => hc.apply(World, a)); };
+  World.hurtProp = function (q, dmg, dir, f) { const a = arguments; return q && !q.gone ? Wander.tell({ t: 'wp', k: q.k, x: q.x, z: q.z, dmg, dir: dir && [...dir], f }, () => hp.apply(World, a)) : hp.apply(World, a); };
   Game.populate = function (c) { if (Wander.on && Wander.calm && Wander.house) { Wander.room(c); return; } const r = pop.apply(this, arguments); if (Wander.on && Wander.house) Wander.room(c); return r; };
   Game.toMenu = function () { if (Wander.on && Player.slots && !Player.dead) Wander.keep(), Wander.store(); Wander.on = 0; if (Wander.co) { Wander.co = 0; Net.close(); } return menu.apply(this, arguments); };
   const b = id => document.getElementById(id);

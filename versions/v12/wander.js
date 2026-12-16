@@ -122,15 +122,36 @@ const Wander = {
     if (d.t === 's') { this.net = { ...d, at: performance.now() }; const here = d.at === this.at && !this.house; if (this.rival && (this.rival.dead || !Game.squads.includes(this.rival.S) || !here)) { const S = this.rival.S; Game.squads.splice(Game.squads.indexOf(S) >>> 0, Game.squads.includes(S) ? 1 : 0); this.rival = null; Game._actors = null; } if (here && !this.rival) { this.rival = new Rival(d.p); this.rival.look = 'suit1'; } if (this.rival) this.rival.net = this.net; return 1; }
     if (d.t === 'wgo') { if (d.to !== this.at) { Game.note('The other player went through a door. You follow'); this.through({ to: d.to, here: d.here }, 1); } return 1; }
     if (d.t === 'wl') { this.light(d.k, d.i, null, 1); return 1; }
+    if (d.w !== undefined && d.w !== (this.house ? 'house' : this.at)) return 1; // what happens in another place stays there
+    if (d.t === 'wr') { const r = Rifts.list[d.i]; if (r) { r.netT = Game.real + 5; if (r.want !== d.on) Rifts.swing(r, d.on); } return 1; }
+    if (d.t === 'wh') { const r = World.rigs.find(r => r.solids && r.solids[0] && r.solids[0].hatch && V.dist(r.p, d.p) < .1); if (r && r.open !== d.open) r.use(); return 1; }
+    this.echo = 1; try { this.again(d.s, () => {
+      if (d.t === 'wx') Game.boomAt(d.p, d.k, d.pow);
+      else if (d.t === 'wb') { const h = World.ray(V.add(d.at, d.n, .25), V.mul(d.n, -1), .6, { glass: 1 }); if (h && h.s.pn) World.hitBlock(h.s, d.at, d.n, d.dmg, d.dir); }
+      else if (d.t === 'wc') World.hitCeil(d.at, d.dmg);
+      else if (d.t === 'wp') { let q = null, b = .6; for (const o of World.props) if (o.k === d.k && !o.gone) { const l = hypot(o.x - d.x, o.z - d.z); if (l < b) { b = l; q = o; } } if (q) World.hurtProp(q, d.dmg, d.dir, d.f); }
+    }); } finally { this.echo = 0; } return 1;
     if (d.t === 'wk') { const g = this.gifts.find(q => q.k === d.k); if (g && !g.off) { g.hide = 0; g.use(1); } else { this.save.found[d.k] = 1; Game.note(`The other player found ${PLACES[d.k].keep}`); } return 1; }
     return 0;
   },
+  // doors opened, walls broken: the same on both computers
+  used(r) {
+    const R = Rifts.list.find(q => q.a.rig === r || q.b.rig === r), at = this.house ? 'house' : this.at; if (R) Net.send({ t: 'wr', i: Rifts.list.indexOf(R), on: R.want, w: at });
+    else if (r.solids && r.solids[0] && r.solids[0].hatch) Net.send({ t: 'wh', p: r.p, open: r.open, w: at });
+  },
+  again(s, f) { const R0 = Math.random; Math.random = Duel.rng(s || 1); try { return f(); } finally { Math.random = R0; } }, // the same dice on both sides
+  tell(d, f) { if (!this.co || !this.on || this.echo || this.deep) return f(); const s = (Math.random() * 2 ** 31) | 0; d.s = s; d.w = this.house ? 'house' : this.at; Net.send(d); this.deep = 1; try { return this.again(s, f); } finally { this.deep = 0; } },
   died() { Game.msg('You wake somewhere else', 1e9, 'Press {ok} to go on'); },
   respawn() { if (Player.slots) this.keep(); this.save.kit && (this.save.kit.hp = 100); this.told = 0; this.go(this.house ? (this.from || 'city') : this.at, null); },
   page() { this.co = 0; const s = this.load(), n = s ? Object.keys(s.found).length : 0; $('wsay').textContent = s ? `${n} of 9 keepsakes found. Last seen: ${PLACES[s.at === 'house' ? 'city' : s.at].name}.` : 'Nothing found yet.'; $('wgo').textContent = s ? 'Wander on' : 'Wander'; $('wnew').hidden = !s; $('wnew').textContent = 'Start over'; this.sure = 0; },
 };
 {
-  const pop = Game.populate, menu = Game.toMenu;
+  const pop = Game.populate, menu = Game.toMenu, boom = Game.boomAt, hb = World.hitBlock, hc = World.hitCeil, hp = World.hurtProp;
+  const blow = Game.blowCharge; Game.blowCharge = function (c) { const was = Wander.mine; Wander.mine = c && c.own === 'player'; try { return blow.apply(this, arguments); } finally { Wander.mine = was; } };
+  Game.boomAt = function (p, k, pow, by) { if (by !== 'player' && !(by === undefined && Wander.mine)) return boom.apply(this, arguments); const a = arguments; return Wander.tell({ t: 'wx', p: [...p], k, pow }, () => boom.apply(this, a)); };
+  World.hitBlock = function (s, at, n, dmg, dir) { const a = arguments; return Wander.tell({ t: 'wb', at: [...at], n: [...n], dmg, dir: [...dir] }, () => hb.apply(World, a)); };
+  World.hitCeil = function (at, dmg) { const a = arguments; return Wander.tell({ t: 'wc', at: [...at], dmg }, () => hc.apply(World, a)); };
+  World.hurtProp = function (q, dmg, dir, f) { const a = arguments; return q && !q.gone ? Wander.tell({ t: 'wp', k: q.k, x: q.x, z: q.z, dmg, dir: dir && [...dir], f }, () => hp.apply(World, a)) : hp.apply(World, a); };
   Game.populate = function (c) { if (Wander.on && Wander.calm && Wander.house) { Wander.room(c); return; } const r = pop.apply(this, arguments); if (Wander.on && Wander.house) Wander.room(c); return r; };
   Game.toMenu = function () { if (Wander.on && Player.slots && !Player.dead) Wander.keep(), Wander.store(); Wander.on = 0; if (Wander.co) { Wander.co = 0; Net.close(); } return menu.apply(this, arguments); };
   const b = id => document.getElementById(id);
