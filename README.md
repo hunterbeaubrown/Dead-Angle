@@ -44,9 +44,10 @@ The game saves on your computer, in the browser you play it in.
 | V | Kick: opens thin walls, knocks shields aside |
 | F | Flashlight (enemies notice it) |
 | 4 | Melee weapon: left swings, right blocks, R throws. Block just as a blow lands to parry |
-| 5 6 7 8 | Dream arts: Blink, Dark vision, Shadow walk, Shove |
+| Tab (hold) | The wheel: guns, gear and dream arts. Point with the mouse, let go (or click) to choose |
+| 5 6 7 8 | Dream arts straight away: Blink, Dark vision, Shadow walk, Shove |
 | M | Map and side jobs |
-| Tab | Show what the soldiers are planning |
+| I | Show what the soldiers are planning |
 | Esc | Menu |
 
 | Xbox controller | |
@@ -54,12 +55,12 @@ The game saves on your computer, in the browser you play it in.
 | Left stick | Move; press it to sprint |
 | Right stick | Look; press it to kick |
 | RT / LT | Fire / aim |
-| RB / LB | Grenade (hold to aim) / tap for slow time |
+| RB / LB | Grenade (hold to aim) / tap for slow time, hold for the wheel (point with the right stick, let go to choose) |
 | A / B | Jump and climb / crouch and slide |
 | X | Use, take, talk, reload |
 | Y | Other gun; hold for the blade |
 | D-pad | Up heals, down flashlight, left shield or cloak, right C4 (hold to set them all off) |
-| LB + A B X Y | Dream arts |
+| LB + A B X Y | Dream arts straight away |
 | View / Menu | Map / pause |
 
 Behind somebody who has not seen you, **E** (or **X**) kills quietly or knocks them out, and **E** again carries the body.

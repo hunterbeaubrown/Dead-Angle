@@ -15,6 +15,7 @@ Published:
 - Version 10 (underground maps, rooms over shops, duel), private: https://claude.ai/artifact/6ftSkanvsNPF29oeNP6EvW, slug `2deba8f8-ba0f-4296-8499-cf287806437b`.
 - Version 11 (Sleepwalk: the open world of doors, the House), private: https://claude.ai/artifact/BvYpsyPHxmSVGVnNtVUzLY, slug `58756b68-e51d-4098-89f7-2acada0dc609`.
 - Version 12 (missions joined by doors, peaceful Sleepwalk, walking together), private: https://claude.ai/artifact/DuMBwYSadUVkm6q8Bgw5DN, slug `687cc819-c94d-44c2-8645-72479c4a6e3d`.
+- "Dead Angle 1.11" (the weapon wheel; branch `claude/dead-angle-1.11`, snapshot `versions/v1.11`), private: https://claude.ai/artifact/RQwwsQRyQNMMmTwQrghNyA, slug `c5b34bd6-2543-499f-b4f1-526745b530bd`.
 
 Publish only the files in the project root that the game loads (index.html, the scripts it names, and sculptor.js, which models.js starts
 as a background worker), never `tools/`, `docs/`, `shelf/`, `gift/` or `versions/`.
@@ -59,6 +60,7 @@ every change. Names for the title page go into `GIFT` at the top of menu.js.
 | menu.js | title, side choice, mission replay, options |
 | game.js | Player, Game loop, input, HUD |
 | wander.js | Sleepwalk, the open world: `PLACES` (eight places and the House), `LINKS` between them. The place you are in is loaded with its linked places beside it (2×2 slots of 6 cells, grid 12): doors between them are seamless rifts; doors to places further away are closed doors that reload (`Wander.door`); every place has rift pairs into itself and a door to the House (Endless, whose new rooms may hold a way out, `Wander.room`). Nine keepsakes; saved in localStorage `deadangle-wander`. Peaceful (`calm`): no soldiers; three lamps per place reveal its keepsake; a buggy outdoors. Together (`co`): two players over duel.js's `Net`, peaceful, places built from one seed (`Duel.rng`), doors taken together (`wgo`), lamps (`wl`) and keepsakes (`wk`) shared; dream doors (`wr`), hatches (`wh`) and damage (`wx` explosions, `wb` blocks, `wc` ceilings, `wp` furniture) are sent and done again with the same dice (`Wander.tell`); no House. Markers (`Wander.marks`, drawn with `paintMarks` from story.js): your friend (green), dark lamps, the keepsake, then doors to places that still hold one |
+| wheel.js | the weapon wheel (`Wheel`): hold Tab or LB, point with the mouse or right stick, let go or click; eight places: main gun, sidearm, blade, gear, Blink, Dark vision, Shadow walk, Shove. Time at a quarter while open (not with another player). Blink from the wheel is armed (`Arts.armed`) and goes off with fire. The soldiers' plans moved from Tab to I |
 | duel.js | two players on two computers: `Net` (WebRTC, linked by pasting two codes, no server of ours), `Duel` (same map from one seed, first to ten), `Rival` (the other player as a puppet soldier). Each computer decides the damage its own player takes; shots and grenades are sent and fired again |
 
 `shelf/` holds what the owner asked to set aside and may want back: clinic.js (the old story), escher.js (Magda's house), space.js (the old space battle; the new one is in the root).
