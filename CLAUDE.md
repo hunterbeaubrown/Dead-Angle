@@ -114,7 +114,7 @@ Bots cannot drive a walker (side job `walker`), blow up the tanks in `fuel`, eav
 - The owner is not a programmer: do the Git work for them and explain it in plain language, without jargon.
 - `main` is the good copy and must always be playable. Each idea gets its own branch, in its own worktree when several run at once.
 - Commit finished, tested steps. Merge into `main` only when the owner says they want to keep the idea.
-- There is no remote: nothing is uploaded to GitHub. The commit identity is a local placeholder, so no private email is stored.
+- The remote `origin` is the public GitHub repository https://github.com/hunterbeaubrown/Dead-Angle (since 2026-12-16), pushed over HTTPS with Git Credential Manager. `main` is the default branch. Everything pushed is public: check for secrets first. The commit identity is a local placeholder, so no private email is stored.
 
 ## Versions
 `versions/v1` to `v12` are snapshots of each published version (v5 and v6 = 2026-12-13, v7 and v8 = 2026-12-14, v9 to v12 = 2026-12-15). They are history: do not edit them, and leave
