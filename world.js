@@ -186,7 +186,16 @@ const World = (() => {
       if (best) { [l.x, l.z] = best; continue; } if (th === 'city' && c.open) { l.hide = 1; continue; }
       for (const d of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const h = ray([l.x, b + 1, l.z], [d[0], 0, d[1]], 6, {}); if (h && (h.s.wall || h.s.pn) && (!best || h.t < best[2])) best = [l.x + d[0] * (h.t - .4), l.z + d[1] * (h.t - .4), h.t]; } if (best && !near(best[0], best[1], .3).some(q => q.prop || q.y0 < b + 1 && q.y1 > b + .3 && q.x0 < best[0] && q.x1 > best[0] && q.z0 < best[1] && q.z1 > best[1])) { [l.x, l.z] = best; l.look = 'bulb'; } else if (l.look === 'bulb' && c.field) continue; else l.hide = 1; }
   }
-  function dropLamp(c, l) { if (!l.dead) Game.killLamp(c, l); l.gone = 1; c.redraw = 1; for (let i = 0; i < 4; i++) chunk([l.x, l.y, l.z], [rnd(-1, 1), 0, rnd(-1, 1)], [rnd(.1, .4), .07, .14], [.3, .3, .3], { metal: 1 }); }
+  // a lamp that hangs high on a long cord can be stood on; never one that a head on the stairs could hit
+  function perch(c) {
+    if (c.perched || !c.lamps) return; c.perched = 1; c.perch = [];
+    for (const l of c.lamps) { if (l.hide || l.gone) continue; const b = l.b || 0; if (l.y - b < 2.3) continue; const s = hold(l, c); if (!s || s.k !== 'up' || s.y - l.y < (l.look === 'bay' ? .9 : .6)) continue;
+      const [w, d] = l.look === 'bay' ? [.7, .7] : l.look === 'bulb' ? [.34, .34] : l.turn ? [.46, 1.45] : [1.45, .46], q = { x0: l.x - w / 2, x1: l.x + w / 2, z0: l.z - d / 2, z1: l.z + d / 2, y0: l.look === 'bay' ? l.y - .05 : l.y - .02, y1: l.look === 'bay' ? l.y + .4 : l.y + .12, perch: l };
+      if (W.solids.some(t => t.step && !t.gone && t.x0 < q.x1 + .45 && t.x1 > q.x0 - .45 && t.z0 < q.z1 + .45 && t.z1 > q.z0 - .45 && t.y1 + 1.9 > q.y0)) continue;
+      l.sol = q; c.perch.push(q); W.solids.push(q); }
+    if (c.perch.length) W.dirty = true;
+  }
+  function dropLamp(c, l) { if (!l.dead) Game.killLamp(c, l); l.gone = 1; if (l.sol && !l.sol.gone) { l.sol.gone = 1; W.solids = W.solids.filter(s => s !== l.sol); W.dirty = true; } c.redraw = 1; for (let i = 0; i < 4; i++) chunk([l.x, l.y, l.z], [rnd(-1, 1), 0, rnd(-1, 1)], [rnd(.1, .4), .07, .14], [.3, .3, .3], { metal: 1 }); }
   function unhang(c) {
     for (const l of c.lamps) if (!l.hide && !l.gone && l.sup) { const s = l.sup, n = s.fix ? 1 : s.k === 'post' ? (floorAt(l.x, l.z, (l.b || 0) + .2) > (l.b || 0) - .3) : s.k === 'wall' ? ray([l.x, l.y, l.z], s.d, s.t + .2, {}) : ray([l.x, l.y + .12, l.z], [0, 1, 0], s.y - l.y + .1, {}); if (!n) dropLamp(c, l); }
     for (const r of c.rails || []) if (!r.gone) { let n = 0, all = 0; for (let t = .1; t < 1; t += .2) { const x = lerp(r.A[0], r.E[0], t), z = lerp(r.A[1], r.E[1], t), X = abs(r.E[0] - r.A[0]) > abs(r.E[1] - r.A[1]) ? [0, .45] : [.45, 0]; all++; if (floorAt(x + X[0], z + X[1], r.y + .1) > r.y - .3 || floorAt(x - X[0], z - X[1], r.y + .1) > r.y - .3) n++; } if (n < all * .5) { r.gone = r.s.gone = 1; W.solids = W.solids.filter(s => !s.gone); W.dirty = true; c.redraw = 1; for (let i = 0; i < 4; i++) { const t = rnd(); chunk([lerp(r.A[0], r.E[0], t), r.y + rnd(.2, 1), lerp(r.A[1], r.E[1], t)], [rnd(-1, 1), 0, rnd(-1, 1)], [rnd(.4, .9), .05, .05], [.2, .2, .21], { metal: 1 }); } } }
@@ -209,7 +218,7 @@ const World = (() => {
   const within = (c, x, z) => x >= c.x && x < c.x + C && z >= c.z && z < c.z + C;
   function dropCell(c) { // forget an area and everything in it
     Phys.clear(c); for (const r of W.rigs) if (r.cell === c) { r.gone = 1; for (const s of r.solids || []) s.gone = 1; } W.rigs = W.rigs.filter(r => !r.gone); for (const s of c.rocks) s.gone = 1;
-    for (const s of c.st.solids) s.gone = 1; for (const g of c.st.glass) g.gone = 1; for (const p of W.props) if (p.cell === c) { p.gone = 1; p.box.gone = 1; } W.solids = W.solids.filter(s => !s.gone); W.props = W.props.filter(p => p.cell !== c);
+    for (const s of c.st.solids) s.gone = 1; for (const g of c.st.glass) g.gone = 1; for (const s of c.perch || []) s.gone = 1; for (const p of W.props) if (p.cell === c) { p.gone = 1; p.box.gone = 1; } W.solids = W.solids.filter(s => !s.gone); W.props = W.props.filter(p => p.cell !== c);
     W.loose = W.loose.filter(l => !within(c, l.x, l.z)); W.debris = W.debris.filter(d => !within(c, d.p[0], d.p[2])); W.fallers = W.fallers.filter(f => !within(c, f.p[0], f.p[2])); GFX.free(c.chunk); GFX.free(c.inner); W.cells.delete(key(c.I, c.J)); c.gone = 1; W.dirty = true; Game.clearCell(c);
   }
   const edgeKeys = c => [['x', c.I, c.J], ['x', c.I, c.J + 1], ['z', c.I, c.J], ['z', c.I + 1, c.J]], edgesOf = c => edgeKeys(c).map(k => W.edges.get(k.join())).filter(Boolean);
@@ -559,7 +568,7 @@ const World = (() => {
   // ---------- baked lighting: every texel asks each lamp "can I see you past the walls?" ----------
 
   function bakeStep(ms) { // a few rows per frame, nearest cell first; returns false when there is nothing to do
-    let c = null; for (const q of W.cells.values()) if (q.bake && (!c || (q.seen && !c.seen) || q === W.cell)) c = q; if (!c) return false; settleLamps(c); const J = c.bake, t0 = performance.now();
+    let c = null; for (const q of W.cells.values()) if (q.bake && (!c || (q.seen && !c.seen) || q === W.cell)) c = q; if (!c) return false; settleLamps(c); perch(c); const J = c.bake, t0 = performance.now();
     if (!J.col) { J.col = new Float32Array(LN * LN * 4); J.dir = new Float32Array(LN * LN * 4); J.all = c.st.solids.concat(c.field ? c.rocks.filter(s => !s.stone) : c.rocks); } const bs = J.l * ST, sky = c.open && (c.zone ? c.zone.L.sky : W.sky); if (!J.row) J.walls = J.all.filter(s => s.y1 > bs + 1.05);
     const hidden = (x, y, z, l, a, b, W) => { const X = l.x + a, Z = l.z + b, dx = 1 / (X - x || 1e-9), dy = 1 / (l.y - y), dz = 1 / (Z - z || 1e-9); for (const s of W) { const p = (s.x0 - x) * dx, q = (s.x1 - x) * dx, u = (s.z0 - z) * dz, v = (s.z1 - z) * dz, m = (s.y0 - y) * dy, w = (s.y1 - y) * dy, n = max(min(p, q), min(u, v), min(m, w)), f = min(max(p, q), max(u, v), max(m, w)); if (n < f && f > 0 && n < 1) return true; } return false; };
     const solid = (x, z) => !c.field && (x < c.x + .2 || z < c.z + .2 || x > c.x + C - .2 || z > c.z + C - .2) || low.some(s => x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1), lamps = c.lamps.filter(l => !l.dead), roofs0 = c.open ? J.walls.filter(s => s.y0 > bs + 1.2) : null, bare = !J.walls.length && !lamps.length, A = c.amb || (c.type === 'void' ? [0, 0, 0] : [.05, .055, .07]);
@@ -602,7 +611,7 @@ const World = (() => {
     const x = M[9] - c.x, z = M[11] - c.z, k = z < .5 ? ['x', c.I, c.J] : z > C - .5 ? ['x', c.I, c.J + 1] : x < .5 ? ['z', c.I, c.J] : ['z', c.I + 1, c.J], e = W.edges.get(k.join()); if (!e) return true; const p = M[10] > 3.5 ? e.hi : e.lo; return p.hp[bidx(p, k[0] === 'x' ? M[9] : e.x, M[10], k[0] === 'x' ? e.z : M[11])] > 0;
   }
   function redraw(o) {
-    if (!o.edge) settleLamps(o); GFX.into(); o.redraw = 0;
+    if (!o.edge) { settleLamps(o); perch(o); } GFX.into(); o.redraw = 0;
     if (o.edge) {
       const [a, b] = sides(o), A = (a && a.style) || GREY, B = (b && b.style) || GREY; drawPanel(o.lo, [[0, .5, A], [.5, 1, B]], SOLID); drawPanel(o.hi, [[0, .5, A], [.5, 1, B]], NOCAST); const X = o.ax === 'x', f = [.09, .10, .11], P_ = (u, y, su, sy, th, c = f, e) => GFX.put(e ? NOCAST : SOLID, BOX, X ? xf(u, y, o.z) : xf(o.x, y, u), X ? [su, sy, th] : [th, sy, su], c, { m: MAT.METAL, e });
       if (!o.shell) for (const d of o.doors) if (!d.gone) { const P = (u, y, ...r) => P_(u, d.y + y, ...r); P(d.u, 2.54, 2.3, .1, .5); P(d.u - 1.04, 1.25, .12, 2.5, .5); P(d.u + 1.04, 1.25, .12, 2.5, .5); P(d.u, .006, 2, .012, .44, [.16, .16, .16]); P(d.u, 2.68, .5, .07, .48, [.25, .9, .5], 1.1); }

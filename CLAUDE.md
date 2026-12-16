@@ -34,7 +34,7 @@ every change. Names for the title page go into `GIFT` at the top of menu.js.
 | models.js, sculptor.js | realistic people, hands and guns, sculpted from shapes in background workers; outfits in `LOOKS` |
 | guns.js | guns, pickups |
 | areas.js, places.js | indoor area types; outdoor places |
-| world.js | cells, navigation grid, destruction, props, furniture, falling |
+| world.js | cells, navigation grid, destruction, props, furniture, falling; lamps hanging high on long cords get a solid top to land on (`perch`), never over stairs |
 | bodies.js | character bodies and animation |
 | ai.js, foes.js | Soldier, Squad and planning; special enemies |
 | melee.js | melee weapons: swing, block, parry, throw |
@@ -58,7 +58,7 @@ every change. Names for the title page go into `GIFT` at the top of menu.js.
 | pad.js | Xbox controller: movement, aim help, vibration, moving through menus |
 | menu.js | title, side choice, mission replay, options |
 | game.js | Player, Game loop, input, HUD |
-| wander.js | Sleepwalk, the open world: `PLACES` (eight places and the House), `LINKS` between them. The place you are in is loaded with its linked places beside it (2×2 slots of 6 cells, grid 12): doors between them are seamless rifts; doors to places further away are closed doors that reload (`Wander.door`); every place has rift pairs into itself and a door to the House (Endless, whose new rooms may hold a way out, `Wander.room`). Nine keepsakes; saved in localStorage `deadangle-wander`. Peaceful (`calm`): no soldiers; three lamps per place reveal its keepsake; a buggy outdoors. Together (`co`): two players over duel.js's `Net`, peaceful, places built from one seed (`Duel.rng`), doors taken together (`wgo`), lamps (`wl`) and keepsakes (`wk`) shared; dream doors (`wr`), hatches (`wh`) and damage (`wx` explosions, `wb` blocks, `wc` ceilings, `wp` furniture) are sent and done again with the same dice (`Wander.tell`); no House |
+| wander.js | Sleepwalk, the open world: `PLACES` (eight places and the House), `LINKS` between them. The place you are in is loaded with its linked places beside it (2×2 slots of 6 cells, grid 12): doors between them are seamless rifts; doors to places further away are closed doors that reload (`Wander.door`); every place has rift pairs into itself and a door to the House (Endless, whose new rooms may hold a way out, `Wander.room`). Nine keepsakes; saved in localStorage `deadangle-wander`. Peaceful (`calm`): no soldiers; three lamps per place reveal its keepsake; a buggy outdoors. Together (`co`): two players over duel.js's `Net`, peaceful, places built from one seed (`Duel.rng`), doors taken together (`wgo`), lamps (`wl`) and keepsakes (`wk`) shared; dream doors (`wr`), hatches (`wh`) and damage (`wx` explosions, `wb` blocks, `wc` ceilings, `wp` furniture) are sent and done again with the same dice (`Wander.tell`); no House. Markers (`Wander.marks`, drawn with `paintMarks` from story.js): your friend (green), dark lamps, the keepsake, then doors to places that still hold one |
 | duel.js | two players on two computers: `Net` (WebRTC, linked by pasting two codes, no server of ours), `Duel` (same map from one seed, first to ten), `Rival` (the other player as a puppet soldier). Each computer decides the damage its own player takes; shots and grenades are sent and fired again |
 
 `shelf/` holds what the owner asked to set aside and may want back: clinic.js (the old story), escher.js (Magda's house), space.js (the old space battle; the new one is in the root).

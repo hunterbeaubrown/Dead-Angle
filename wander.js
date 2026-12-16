@@ -109,9 +109,25 @@ const Wander = {
   },
   // ---------- every frame ----------
   tick(dt) {
-    if (!this.on || Game.mode !== 'play') return; if (this.co) this.share(dt); if ((this.hudT = (this.hudT || 0) - dt) > 0) return; this.hudT = .5;
-    const z = World.zone, i = World.zones && this.ks ? World.zones.indexOf(z) : -1, here = this.house ? 'The House' : PLACES[i >= 0 ? this.ks[i] : this.at].name; const lk = this.calm && !this.house && i >= 0 ? (this.save.lit[this.ks[i]] || []).length : -1; $('goal').textContent = `${here} · ${this.count()} of 9 keepsakes${lk >= 0 && lk < 3 && !this.save.found[this.ks[i]] ? ` · ${lk} of 3 lamps lit` : ''}${this.co ? (Net.on ? ' · together' : ' · alone') : ''}`;
+    if (!this.on) return; paintMarks(Game.mode === 'play' && !Player.dead ? this.marks() : []); if (Game.mode !== 'play') return; if (this.co) this.share(dt); if ((this.hudT = (this.hudT || 0) - dt) > 0) return; this.hudT = .5;
+    const z = World.zone, i = World.zones && this.ks ? World.zones.indexOf(z) : -1, here = this.house ? 'The House' : PLACES[i >= 0 ? this.ks[i] : this.at].name; const lk = this.calm && !this.house && i >= 0 ? (this.save.lit[this.ks[i]] || []).length : -1; $('goal').textContent = `${here} · ${this.count()} of 9 keepsakes${lk >= 0 && lk < 3 && !this.save.found[this.ks[i]] ? ` · ${lk} of 3 lamps lit` : ''}${this.co ? (!Net.on ? ' · alone' : this.net && this.net.at && this.net.at !== (this.house ? 'house' : this.at) ? ` · your friend is in ${this.net.at === 'house' ? 'the House' : PLACES[this.net.at].name}` : ' · together') : ''}`;
     const g = this.gifts.find(g => !g.off && !g.hide && V.dist(g.p, Player.p) < 28); if (g && !this.told) { this.told = 1; Game.note('Somebody left something here'); }
+  },
+  // ---------- markers: your friend, and in the peaceful way what is left to do ----------
+  marks() {
+    const P = Player, out = [], Z = World.zones, zi = Z && this.ks ? Z.indexOf(World.zone) : -1, live = r => World.rigs.includes(r), d = r => V.dist(r.p, P.p);
+    if (this.co && this.rival && !this.rival.dead) out.push({ ...Rifts.route({ p: V.add(this.rival.p, [0, 2.2, 0]), n: 'Your friend' }), cls: 'friend' });
+    if (!this.calm) return out;
+    const g = this.gifts.find(g => !g.off && !g.hide && live(g)); if (g) out.push(Rifts.route({ p: V.add(g.p, [0, 1.8, 0]), n: PLACES[g.k].keep[0].toUpperCase() + PLACES[g.k].keep.slice(1) }));
+    if (this.house) { for (const r of this.far.filter(live).sort((a, b) => d(a) - d(b)).slice(0, 2)) out.push({ p: V.add(r.p, [0, 2.75, 0]), n: 'A way out' }); return out; }
+    const here = zi >= 0 ? this.ks[zi] : this.at, dark = this.lamps.filter(r => !r.on && live(r)), mine = dark.filter(r => r.k === here).sort((a, b) => d(a) - d(b));
+    for (const r of mine.slice(0, 3)) out.push(Rifts.route({ p: V.add(r.p, [0, 2.6, 0]), n: 'A dark lamp' }));
+    if (!mine.length && !g) { // nothing left here: the ways to places that still hold something
+      const ways = [...Rifts.ends.filter(E => E.z === World.zone && E.f.z !== E.z && E.f.z.L.place && !this.save.found[E.f.z.L.place]).map(E => ({ p: E.p, to: E.f.z.L.place })), ...this.far.filter(r => live(r) && r.E.z === World.zone && r.to !== 'house' && !this.save.found[r.to]).map(r => ({ p: r.p, to: r.to }))];
+      for (const w of ways.sort((a, b) => d(a) - d(b)).slice(0, 2)) out.push({ p: V.add(w.p, [0, 2.75, 0]), n: `To ${PLACES[w.to].name}` });
+      if (!ways.length && dark.length) out.push(Rifts.route({ p: V.add(dark.sort((a, b) => d(a) - d(b))[0].p, [0, 2.6, 0]), n: 'A dark lamp' }));
+    }
+    return out;
   },
   // ---------- together ----------
   share(dt) {
@@ -153,7 +169,7 @@ const Wander = {
   World.hitCeil = function (at, dmg) { const a = arguments; return Wander.tell({ t: 'wc', at: [...at], dmg }, () => hc.apply(World, a)); };
   World.hurtProp = function (q, dmg, dir, f) { const a = arguments; return q && !q.gone ? Wander.tell({ t: 'wp', k: q.k, x: q.x, z: q.z, dmg, dir: dir && [...dir], f }, () => hp.apply(World, a)) : hp.apply(World, a); };
   Game.populate = function (c) { if (Wander.on && Wander.calm && Wander.house) { Wander.room(c); return; } const r = pop.apply(this, arguments); if (Wander.on && Wander.house) Wander.room(c); return r; };
-  Game.toMenu = function () { if (Wander.on && Player.slots && !Player.dead) Wander.keep(), Wander.store(); Wander.on = 0; if (Wander.co) { Wander.co = 0; Net.close(); } return menu.apply(this, arguments); };
+  Game.toMenu = function () { if (Wander.on && Player.slots && !Player.dead) Wander.keep(), Wander.store(); Wander.on = 0; paintMarks([]); if (Wander.co) { Wander.co = 0; Net.close(); } return menu.apply(this, arguments); };
   const b = id => document.getElementById(id);
   if (b('wgo')) { b('wgo').addEventListener('click', () => { Wander.fresh_ = 0; play('wander'); }); b('wnew').addEventListener('click', () => { if (!Wander.sure) { Wander.sure = 1; b('wnew').textContent = 'Sure? Everything found is lost. Press again'; return; } Wander.fresh_ = 1; play('wander'); }); }
 }
